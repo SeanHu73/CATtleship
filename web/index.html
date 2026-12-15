@@ -148,12 +148,15 @@
   .tile .hint { display:block; margin-top:3px; font-size:13px; line-height:1.3; opacity:.85; }
   .tile.hit { background:#6fbf8e; border-color:#6fbf8e; color:#10261a; }
   .tile.splash { background:#e2c35b; border-color:#e2c35b; color:#2a2108; }
+  .tile.orange { background:#e8935a; border-color:#e8935a; color:#2b1406; }
   .tile.hit .lab, .tile.splash .lab { color:inherit; opacity:.85; }
   .tile.new { animation: reveal 1.2s ease-out; }
   .pchips { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0 2px; }
   .pchip { padding:1px 8px; font-size:14px; border:1px solid var(--line); color:var(--miss); }
   .pchip.hit { background:#6fbf8e; border-color:#6fbf8e; color:#10261a; }
   .pchip.splash { background:#e2c35b; border-color:#e2c35b; color:#2a2108; }
+  .pchip.orange { background:#e8935a; border-color:#e8935a; color:#2b1406; }
+  .pnote { align-self:center; font-size:12px; color:var(--dim); margin:0 6px 0 -1px; }
   @media (prefers-reduced-motion: reduce) { .cat.new, .result .mark, .tile.new { animation:none; } }
 </style>
 </head>
@@ -195,7 +198,7 @@
   <div class="foot">
   <details>
     <summary>How to play / playtest options</summary>
-    <p>A hidden Wikipedia article belongs to a set of categories. One is shown. Guess any article:
+    <p>A hidden Wikipedia article belongs to a set of categories. Guess any article:
        every category it shares with the answer is a <b>hit</b> and is revealed. A category that differs in exactly
        one year, number, nationality or place is a <b>splash</b> and appears masked. No overlap is a <b>miss</b>.
        A probe that only re-finds what you know is <b>already charted</b>. Guess the article itself to <b>sink</b> it.
@@ -203,12 +206,13 @@
     <p><b>People mode</b>: the answer is a person and every guess must be a person. Each guess is also compared on five profile
        tiles. Green is a hit, yellow a splash. <b>Born</b> and <b>died</b>: the same decade is a hit, the same century a splash,
        and an arrow says whether the answer is later (↑) or earlier (↓) than your guess. Dates known only roughly
-       (“c. 470 BC”) count to the century. <b>Birthplace</b>: born in the same present-day country is a hit; otherwise
-       you see the distance and direction from your guess's birthplace to the answer's, yellow within 1,000 km.
-       <b>Gender</b> is a hit or nothing. <b>Profession</b>: the same occupation is a hit, the same industry a splash
+       (“c. 470 BC”) count to the century. <b>Birthplace</b>: born in the same present-day country is a hit. Every guess also shows the straight-line
+       distance and direction from its birth town to the answer's (“583 km ↗”), even within the same country; yellow means
+       another country but within 1,000 km.
+       <b>Gender</b> is a hit or nothing. <b>Profession</b>: the same occupation is green, the same industry orange, the same domain yellow
        (occupations, industries and birthplaces from <a href="https://pantheon.world" target="_blank" rel="noopener">MIT Pantheon</a>, CC BY-SA 4.0).</p>
     <label>Starting category:
-      <select id="optStart"><option value="random">random</option><option value="mid" selected>mid-sized (50–500 members)</option></select></label>
+      <select id="optStart"><option value="none" selected>none: start by guessing</option><option value="random">random</option><option value="mid">mid-sized (50–500 members)</option></select></label>
     <label><input type="checkbox" id="optBlanks"> Show hidden categories as sized blanks</label>
     <label><input type="checkbox" id="optCount"> Show how many categories are still hidden</label>
   </details>
@@ -323,7 +327,7 @@ async function newGame(n, label) {
     const rand = rng(n * 7919 + 17);
     let pool = cats;
     if ($("optStart").value === "mid") { const mid = cats.filter((c) => c.size >= 50 && c.size <= 500); if (mid.length) pool = mid; }
-    pool[Math.floor(rand() * pool.length)].revealed = true;
+    if ($("optStart").value !== "none") pool[Math.floor(rand() * pool.length)].revealed = true;
     G = { n, bankTitle: answer, label, answer: art, cats, probes: [], seen: new Set(), dry: 0, over: false };
     // People mode: the answer's profile and what has been found of it so far
     G.person = mode === "people" ? unpack(PEOPLE[answer]) : null;
@@ -543,11 +547,11 @@ function render() {
   for (const c of masked) h += `<div class="cat splash${c.fresh ? " new" : ""}"><span class="tag">${mark("splash")}</span><span class="name">${esc(maskOf(c))}${newTag(c)}</span><span class="size">${fmt(c.size)}</span></div>`;
   if ($("optBlanks").checked && !G.over)
     for (const c of blank.slice().sort((a, b) => (a.size || 0) - (b.size || 0))) h += `<div class="cat blank"><span class="tag">${mark("blank")}</span><span class="name">hidden</span><span class="size">${fmt(c.size)}</span></div>`;
-  $("board").innerHTML = h;
+  $("board").innerHTML = h || '<div class="empty">Nothing found yet. Make a first guess: whatever it shares with the answer shows up here.</div>';
   if (G.person) renderProfile();
   const left = masked.length + blank.length;
   $("boardHead").textContent = G.over ? "All categories" : "Categories found" + ($("optCount").checked || $("optBlanks").checked ? " (" + left + " still hidden)" : "");
-  $("log").innerHTML = G.probes.length ? G.probes.map((p, i) => `<div class="probe"><span class="n">${i + 1}</span><span class="icon">${mark(p.kind)}</span><span class="body"><b>${esc(p.title)}</b> <span class="what ${p.kind}">${esc(p.what)}</span>${p.chips ? '<div class="pchips">' + p.chips.map((c) => `<span class="pchip ${c.st}">${esc(c.t)}</span>`).join("") + "</div>" : ""}${catList(p, i === G.probes.length - 1)}</span></div>`).join("")
+  $("log").innerHTML = G.probes.length ? G.probes.map((p, i) => `<div class="probe"><span class="n">${i + 1}</span><span class="icon">${mark(p.kind)}</span><span class="body"><b>${esc(p.title)}</b> <span class="what ${p.kind}">${esc(p.what)}</span>${p.chips ? '<div class="pchips">' + p.chips.map((c) => `<span class="pchip ${c.st}">${esc(c.t)}</span>${c.note ? `<span class="pnote">${esc(c.note)}</span>` : ""}`).join("") + "</div>" : ""}${catList(p, i === G.probes.length - 1)}</span></div>`).join("")
     : '<div class="empty">No probes yet. Guess any Wikipedia article.</div>';
   $("hintBtn").disabled = G.over || G.dry < 3;
   $("giveBtn").disabled = G.over;
@@ -557,7 +561,7 @@ function render() {
 // ---------- People mode: profile tiles ----------
 const unpack = (a) => a && { born: a[0], bornPrec: a[1], living: a[2] === "L", died: a[2] === "L" ? null : a[2], diedPrec: a[3], gender: a[4],
   bplace: a[5] && { place: a[5][0], country: a[5][1], lat: a[5][2], lon: a[5][3] }, jobs: [a[6]] };
-const RANK = { miss: 0, splash: 1, hit: 2 };
+const RANK = { miss: 0, splash: 1, orange: 2, hit: 3 };
 const yearText = (y) => (y == null ? "?" : y < 0 ? -y + " BC" : String(y));
 const ARROW = { up: "↑", down: "↓" };   // dates: the answer is later (↑) or earlier (↓) than the guess
 const COMPASS = { N: "↑", NE: "↗", E: "→", SE: "↘", S: "↓", SW: "↙", W: "←", NW: "↖" };   // birthplace: direction to the answer
@@ -575,7 +579,7 @@ function applyProfile(c, gp, title) {
     if (f === "died" && gp.living && c.died.arrow === "down") cur.dead = true;   // a living guess and an earlier answer: the answer has died
   }
   if (RANK[c.gender.st] > RANK[k.gender]) { k.gender = c.gender.st; out.hit++; }
-  if (RANK[c.job.st] > RANK[k.job]) { k.job = c.job.st; out[c.job.st]++; }
+  if (RANK[c.job.st] > RANK[k.job]) { k.job = c.job.st; out[c.job.st === "orange" ? "splash" : c.job.st]++; }
   const p = k.place;
   if (c.place.km != null && (!p.best || c.place.km < p.best.km)) p.best = { km: c.place.km, dir: c.place.dir, from: gp.bplace.place, who: title };
   if (RANK[c.place.st] > RANK[p.st]) { p.st = c.place.st; out[c.place.st]++; }
@@ -589,7 +593,8 @@ function profileChips(g, c) {
   chips.push({ t: (g.living ? "Living" : "Died " + approx(g.diedPrec) + yearText(g.died)) + (c.died.arrow ? " " + ARROW[c.died.arrow] : ""), st: c.died.st });
   if (g.gender) chips.push({ t: g.gender, st: c.gender.st });
   chips.push({ t: g.bplace ? g.bplace.country + (c.place.km ? " · " + kmText(c.place.km) + " " + COMPASS[c.place.dir] : "") : "Birthplace unknown", st: c.place.st });
-  if (g.jobs[0]) chips.push({ t: fmtJob(g.jobs[0]), st: c.job.st });
+  // grey note: the domain or industry the guess shares with the answer
+  if (g.jobs[0]) chips.push({ t: fmtJob(g.jobs[0]), st: c.job.st, note: c.job.st === "orange" ? "industry: " + fmtJob(c.job.industry) : c.job.st === "splash" ? "domain: " + fmtJob(c.job.domain) : "" });
   return chips;
 }
 function profileTiles() {
@@ -606,9 +611,12 @@ function profileTiles() {
   tiles.push({ label: "Gender", st: k.gender === "hit" ? "hit" : "", val: over || k.gender === "hit" ? A.gender : null });
   const p = k.place, best = p.best;
   if (over) tiles.push({ label: "Birthplace", st: p.st === "miss" ? "" : p.st, val: A.bplace.place + ", " + A.bplace.country });
-  else if (p.st === "hit") tiles.push({ label: "Birthplace", st: "hit", val: A.bplace.country, sub: best && best.km ? "nearest guess " + kmText(best.km) + " away" : "" });
-  else tiles.push({ label: "Birthplace", st: p.st === "splash" ? "splash" : "", val: best ? kmText(best.km) + " " + COMPASS[best.dir] : null, sub: best ? "from " + best.from + " (" + best.who + ")" : "" });
-  tiles.push({ label: "Profession", st: k.job === "miss" ? "" : k.job, val: over || k.job === "hit" ? fmtJob(A.jobs[0]) : k.job === "splash" ? fmtJob(GROUP_OF[A.jobs[0]]) : null });
+  else if (p.st === "hit") tiles.push({ label: "Birthplace", st: "hit", val: A.bplace.country, sub: best ? "nearest guess: " + best.who + ", born " + (best.km ? kmText(best.km) + " away in " : "here, in ") + best.from : "" });
+  else tiles.push({ label: "Birthplace", st: p.st === "splash" ? "splash" : "", val: best ? kmText(best.km) + " " + COMPASS[best.dir] : null, sub: best ? "from " + best.from + ", birthplace of " + best.who : "" });
+  const ind = GROUP_OF[A.jobs[0]], dom = DOMAIN_OF[ind];
+  tiles.push({ label: "Profession", st: k.job === "miss" ? "" : k.job,
+    val: over || k.job === "hit" ? fmtJob(A.jobs[0]) : k.job === "orange" ? "Right industry" : k.job === "splash" ? "Right domain" : null,
+    sub: over || k.job === "hit" || k.job === "orange" ? "industry: " + fmtJob(ind) + " · domain: " + fmtJob(dom) : k.job === "splash" ? "domain: " + fmtJob(dom) : "" });
   return tiles;
 }
 function renderProfile() {

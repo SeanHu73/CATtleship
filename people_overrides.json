@@ -188,5 +188,383 @@
       "lon": 126.42
     },
     "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Kim Il Sung": {
+    "bplace": {
+      "place": "Mangyŏngdae",
+      "country": "North Korea",
+      "lat": 38.99,
+      "lon": 125.66
+    },
+    "why": "birthplace checked against Wikipedia: Mangyongdae, Pyongyang"
+  },
+  "Johnny Weissmuller": {
+    "bplace": {
+      "place": "Freidorf",
+      "country": "Romania",
+      "lat": 45.73,
+      "lon": 21.18
+    },
+    "why": "birthplace checked against Wikipedia: Freidorf, now part of Timișoara"
+  },
+  "Jerry Falwell": {
+    "bplace": {
+      "place": "Lynchburg",
+      "country": "United States",
+      "lat": 37.4,
+      "lon": -79.17
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had Lynchburg in Greece"
+  },
+  "Diogenes": {
+    "bplace": {
+      "place": "Sinope",
+      "country": "Türkiye",
+      "lat": 42.03,
+      "lon": 35.14
+    },
+    "why": "birthplace checked against Wikipedia: Sinope, not the wider region"
+  },
+  "Rumi": {
+    "bplace": {
+      "place": "Vakhsh",
+      "country": "Tajikistan",
+      "lat": 37.71,
+      "lon": 68.83
+    },
+    "why": "birthplace checked against Wikipedia: Wakhsh, per Wikipedia (Balkh was his family's later home)"
+  },
+  "Recep Tayyip Erdoğan": {
+    "bplace": {
+      "place": "Istanbul",
+      "country": "Türkiye",
+      "lat": 41.01,
+      "lon": 28.96
+    },
+    "why": "birthplace checked against Wikipedia: born in Istanbul; Güneysu is his family's village"
+  },
+  "Ty Cobb": {
+    "bplace": {
+      "place": "Narrows",
+      "country": "United States",
+      "lat": 34.47,
+      "lon": -83.48
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Amy Adams": {
+    "bplace": {
+      "place": "Aviano",
+      "country": "Italy",
+      "lat": 46.07,
+      "lon": 12.58
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Pope Paul VI": {
+    "bplace": {
+      "place": "Concesio",
+      "country": "Italy",
+      "lat": 45.6,
+      "lon": 10.22
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Shivaji": {
+    "bplace": {
+      "place": "Shivneri Fort",
+      "country": "India",
+      "lat": 19.2,
+      "lon": 73.86
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Hervé Villechaize": {
+    "bplace": {
+      "place": "Montauban",
+      "country": "France",
+      "lat": 44.02,
+      "lon": 1.36
+    },
+    "why": "birthplace checked against Wikipedia: born in Montauban, grew up in Paris"
+  },
+  "Robert Mugabe": {
+    "bplace": {
+      "place": "Kutama",
+      "country": "Zimbabwe",
+      "lat": -17.81,
+      "lon": 30.39
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Hank Williams": {
+    "bplace": {
+      "place": "Mount Olive",
+      "country": "United States",
+      "lat": 33.68,
+      "lon": -86.88
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Sergei Prokofiev": {
+    "bplace": {
+      "place": "Sontsivka",
+      "country": "Ukraine",
+      "lat": 48.05,
+      "lon": 37.19
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Rahm Emanuel": {
+    "bplace": {
+      "place": "Chicago",
+      "country": "United States",
+      "lat": 41.88,
+      "lon": -87.63
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Lynda Carter": {
+    "bplace": {
+      "place": "Phoenix",
+      "country": "United States",
+      "lat": 33.45,
+      "lon": -112.07
+    },
+    "why": "birthplace checked against Wikipedia: born in Phoenix, grew up in Globe"
+  },
+  "Ann-Margret": {
+    "bplace": {
+      "place": "Stockholm",
+      "country": "Sweden",
+      "lat": 59.33,
+      "lon": 18.07
+    },
+    "why": "birthplace checked against Wikipedia: born in Stockholm, grew up in Jämtland"
+  },
+  "Dean Cain": {
+    "bplace": {
+      "place": "Mount Clemens",
+      "country": "United States",
+      "lat": 42.6,
+      "lon": -82.88
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Sarah Michelle Gellar": {
+    "bplace": {
+      "place": "New York City",
+      "country": "United States",
+      "lat": 40.71,
+      "lon": -74.01
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Paul Kagame": {
+    "bplace": {
+      "place": "Muhanga",
+      "country": "Rwanda",
+      "lat": -2.08,
+      "lon": 29.75
+    },
+    "why": "birthplace checked against Wikipedia: Tambwe, Gitarama (now Muhanga)"
+  },
+  "Antonio Salieri": {
+    "bplace": {
+      "place": "Legnago",
+      "country": "Italy",
+      "lat": 45.19,
+      "lon": 11.31
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Avicenna": {
+    "bplace": {
+      "place": "Afshona",
+      "country": "Uzbekistan",
+      "lat": 39.99,
+      "lon": 64.38
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Doja Cat": {
+    "bplace": {
+      "place": "Los Angeles",
+      "country": "United States",
+      "lat": 34.05,
+      "lon": -118.24
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Shigeru Miyamoto": {
+    "bplace": {
+      "place": "Sonobe",
+      "country": "Japan",
+      "lat": 35.11,
+      "lon": 135.47
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Tim McGraw": {
+    "bplace": {
+      "place": "Delhi",
+      "country": "United States",
+      "lat": 32.46,
+      "lon": -91.49
+    },
+    "why": "birthplace checked against Wikipedia: born in Delhi, Louisiana; grew up in Start"
+  },
+  "Leonid Brezhnev": {
+    "bplace": {
+      "place": "Kamyanske",
+      "country": "Ukraine",
+      "lat": 48.52,
+      "lon": 34.61
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Bede": {
+    "bplace": {
+      "place": "Jarrow",
+      "country": "United Kingdom",
+      "lat": 54.98,
+      "lon": -1.49
+    },
+    "why": "birthplace checked against Wikipedia: Monkwearmouth–Jarrow"
+  },
+  "Tom Waits": {
+    "bplace": {
+      "place": "Pomona",
+      "country": "United States",
+      "lat": 34.06,
+      "lon": -117.76
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Lucky Luciano": {
+    "bplace": {
+      "place": "Lercara Friddi",
+      "country": "Italy",
+      "lat": 37.75,
+      "lon": 13.6
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Gena Rowlands": {
+    "bplace": {
+      "place": "Madison",
+      "country": "United States",
+      "lat": 43.07,
+      "lon": -89.38
+    },
+    "why": "birthplace checked against Wikipedia: born in Madison, grew up in Cambria"
+  },
+  "Ava Gardner": {
+    "bplace": {
+      "place": "Grabtown",
+      "country": "United States",
+      "lat": 35.41,
+      "lon": -78.23
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "El Chapo": {
+    "bplace": {
+      "place": "La Tuna",
+      "country": "Mexico",
+      "lat": 25.7,
+      "lon": -107.15
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Tycho Brahe": {
+    "bplace": {
+      "place": "Knutstorp Castle",
+      "country": "Sweden",
+      "lat": 55.98,
+      "lon": 13.13
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Juan Perón": {
+    "bplace": {
+      "place": "Lobos",
+      "country": "Argentina",
+      "lat": -35.19,
+      "lon": -59.1
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon had a different place"
+  },
+  "Bad Bunny": {
+    "bplace": {
+      "place": "Bayamón",
+      "country": "Puerto Rico",
+      "lat": 18.38,
+      "lon": -66.15
+    },
+    "why": "birthplace checked against Wikipedia: born in Bayamón, grew up in Vega Baja"
+  },
+  "Phillis Wheatley": {
+    "bplace": {
+      "place": "Senegambia",
+      "country": "Senegal",
+      "lat": 13.82,
+      "lon": -15.05
+    },
+    "why": "birthplace checked against Wikipedia: West Africa, probably Senegambia; Pantheon had Benin"
+  },
+  "Spartacus": {
+    "bplace": {
+      "place": "Strymon valley",
+      "country": "Bulgaria",
+      "lat": 41.8,
+      "lon": 23.1
+    },
+    "why": "birthplace checked against Wikipedia: near the Strymon (Struma) river, present-day Bulgaria"
+  },
+  "Ferdinand Magellan": {
+    "bplace": {
+      "place": "Northern Portugal",
+      "country": "Portugal",
+      "lat": 41.5,
+      "lon": -8.2
+    },
+    "why": "birthplace checked against Wikipedia: northern Portugal; exact town disputed"
+  },
+  "Attila": {
+    "bplace": {
+      "place": "Pannonia",
+      "country": "Hungary",
+      "lat": 47,
+      "lon": 19.5
+    },
+    "why": "birthplace checked against Wikipedia: birthplace unknown; the Huns' homeland at the time (Pantheon had the Caucasus)"
+  },
+  "Darius the Great": {
+    "bplace": {
+      "place": "Persis",
+      "country": "Iran",
+      "lat": 29.93,
+      "lon": 52.89
+    },
+    "why": "birthplace checked against Wikipedia: birthplace unknown; Persis, the Persian homeland (Pantheon had the Caucasus)"
+  },
+  "Pancho Villa": {
+    "bplace": {
+      "place": "San Juan del Río, Durango",
+      "country": "Mexico",
+      "lat": 24.78,
+      "lon": -104.46
+    },
+    "why": "birthplace checked against Wikipedia: Pantheon's coordinates were in Sinaloa, not Durango"
+  },
+  "Tony Danza": {
+    "bplace": {
+      "place": "Brooklyn",
+      "country": "United States",
+      "lat": 40.65,
+      "lon": -73.95
+    },
+    "why": "born in Brooklyn (Wikipedia, Wikidata); Pantheon had the centre of New York City"
   }
 }

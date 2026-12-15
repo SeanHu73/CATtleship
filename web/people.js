@@ -4,7 +4,7 @@
 // "circa" count as century precision. Birthplaces come from Pantheon: the present-day country of the birth town.
 
 // ---------- Profession taxonomy: MIT Pantheon (pantheon.world, CC BY-SA 4.0) ----------
-// Domain > industry > occupation. A guess with the same occupation is a hit; the same industry is a splash.
+// Domain > industry > occupation. The same occupation is a hit (green), the same industry orange, the same domain a splash (yellow).
 const PANTHEON = {
   "ARTS": { "DANCE": ["DANCER"], "DESIGN": ["ARCHITECT", "COMIC ARTIST", "DESIGNER", "FASHION DESIGNER", "GAME DESIGNER"], "FILM AND THEATRE": ["ACTOR", "COMEDIAN", "FILM DIRECTOR"],
     "FINE ARTS": ["ARTIST", "PAINTER", "PHOTOGRAPHER", "SCULPTOR"], "MUSIC": ["COMPOSER", "CONDUCTOR", "MUSICIAN", "SINGER"] },
@@ -243,13 +243,16 @@ function bestDate(values, circa) {
 }
 const GENDER_Q = { Q6581097: "Male", Q6581072: "Female", Q2449503: "Male", Q1052281: "Female", Q15145778: "Male", Q15145779: "Female" };
 function genderOf(qids) { if (!qids.length) return null; for (const q of qids) if (GENDER_Q[q]) return GENDER_Q[q]; return /^Q\d+$/.test(qids[0]) ? "Non-binary" : null; }
+// Pantheon's country names; Wikidata (used for hand fixes and for guesses Pantheon lacks) sometimes names them differently.
+const COUNTRY_NAME = { "Turkey": "Türkiye", "Czech Republic": "Czechia", "Myanmar": "Myanmar (Burma)", "People's Republic of China": "China", "Kingdom of the Netherlands": "Netherlands",
+  "Kingdom of Denmark": "Denmark", "The Gambia": "Gambia", "Republic of Ireland": "Ireland", "State of Palestine": "Palestine", "Ivory Coast": "Côte d'Ivoire", "Eswatini": "Swaziland" };
 // row: { births, deaths, genders (qids), occs (labels), circa: { born, died }, pantheon: occupation, bplace }; cats: Wikipedia categories.
 function buildProfile(row, cats, desc) {
   const circa = row.circa || {};
   const b = bestDate(row.births, circa.born) || yearFromCats(cats, "births"), d = bestDate(row.deaths, circa.died) || yearFromCats(cats, "deaths");
   const living = !d && cats.includes("Living people");
   return { born: b ? b[0] : null, bornPrec: b ? Math.max(b[1], 7) : 0, died: d ? d[0] : null, diedPrec: d ? Math.max(d[1], 7) : 0, living,
-    gender: genderOf(row.genders), bplace: row.bplace || null,
+    gender: genderOf(row.genders), bplace: row.bplace ? { ...row.bplace, country: COUNTRY_NAME[row.bplace.country] || row.bplace.country } : null,
     jobs: row.pantheon ? [row.pantheon] : jobsOf(row.occs, cats, desc).slice(0, 1).map((r) => RULE_TO_PANTHEON[r]) };
 }
 
@@ -293,8 +296,10 @@ function compareProfiles(ans, guess) {
     const d = distance(guess.bplace, ans.bplace);
     out.place = { st: ans.bplace.country === guess.bplace.country ? "hit" : d.km < NEAR_KM ? "splash" : "miss", km: d.km, dir: d.km ? d.dir : "" };
   } else out.place = { st: "miss", km: null, dir: "" };
-  const job = guess.jobs[0];
-  out.job = { st: ans.jobs.includes(job) ? "hit" : job && GROUP_OF[job] === GROUP_OF[ans.jobs[0]] ? "splash" : "miss" };
+  const job = guess.jobs[0], aj = ans.jobs[0], ind = GROUP_OF[aj], dom = DOMAIN_OF[ind];
+  out.job = job === aj ? { st: "hit", industry: ind, domain: dom }
+    : job && GROUP_OF[job] === ind ? { st: "orange", industry: ind, domain: dom }
+    : job && DOMAIN_OF[GROUP_OF[job]] === dom ? { st: "splash", domain: dom } : { st: "miss" };
   return out;
 }
 

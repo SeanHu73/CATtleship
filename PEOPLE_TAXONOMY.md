@@ -3,8 +3,10 @@
 Professions follow **MIT Pantheon** (https://pantheon.world), which sorts famous people into domains, industries and occupations.
 Pantheon data by Datawheel is licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Citation: Yu, A. Z., et al. (2016). Pantheon 1.0, a manually verified dataset of globally famous biographies. *Scientific Data*. doi:10.1038/sdata.2015.75
 
-- A guess with the **same occupation** as the answer is a hit (green).
-- A guess in the **same industry** is a splash (yellow). For example, a singer guessed for a composer is a splash: both are in Music.
+- A guess with the **same occupation** as the answer is green.
+- A guess in the **same industry** is orange. For example, a singer guessed for a composer: both are in Music.
+- A guess in the **same domain** is yellow. For example, a painter guessed for a composer: both are in Arts.
+- Small grey text names the industry or domain the guess shares with the answer.
 - Pantheon gives each person **one** occupation.
 
 Only people Pantheon covers are People-mode answers (3,250 of them). Guesses are looked up in Pantheon live, by Wikipedia page; a guess Pantheon does not have gets the nearest Pantheon occupation from its Wikipedia and Wikidata entries (`RULE_TO_PANTHEON` in `web/people.js`).
