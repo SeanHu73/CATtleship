@@ -4,3 +4,8 @@ node_modules/
 .DS_Store
 Thumbs.db
 word_list_categories.jsonl
+people_raw.jsonl
+people_desc.json
+people_refs.json
+people_pantheon.json
+people_circa.json

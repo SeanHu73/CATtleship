@@ -1,0 +1,192 @@
+{
+  "_note": "Profiles researched by hand. Each field replaces the generated one. exclude: true keeps a person out of People mode (they stay in Everything mode).",
+  "Jack the Ripper": {
+    "exclude": true,
+    "why": "never identified: no birth, death or gender"
+  },
+  "Tank Man": {
+    "exclude": true,
+    "why": "never identified"
+  },
+  "Man in the Iron Mask": {
+    "exclude": true,
+    "why": "never identified"
+  },
+  "Mordred": {
+    "exclude": true,
+    "why": "legendary figure: no dates"
+  },
+  "Zoroaster": {
+    "exclude": true,
+    "why": "dates unknown (scholars place him anywhere from 1500 to 500 BC)"
+  },
+  "The Buddha": {
+    "born": -563,
+    "bornPrec": 7,
+    "died": -483,
+    "diedPrec": 7,
+    "why": "traditional dates c. 563-483 BC, known only roughly"
+  },
+  "Millard Fillmore": {
+    "bplace": {
+      "place": "Summerhill",
+      "country": "United States",
+      "lat": 42.64,
+      "lon": -76.33
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Caligula": {
+    "bplace": {
+      "place": "Antium",
+      "country": "Italy",
+      "lat": 41.45,
+      "lon": 12.63
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Nero": {
+    "bplace": {
+      "place": "Antium",
+      "country": "Italy",
+      "lat": 41.45,
+      "lon": 12.63
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Francisco Goya": {
+    "bplace": {
+      "place": "Fuendetodos",
+      "country": "Spain",
+      "lat": 41.34,
+      "lon": -0.96
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Henry V of England": {
+    "bplace": {
+      "place": "Monmouth",
+      "country": "United Kingdom",
+      "lat": 51.81,
+      "lon": -2.72
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Frank Costello": {
+    "bplace": {
+      "place": "Cassano allo Ionio",
+      "country": "Italy",
+      "lat": 39.78,
+      "lon": 16.32
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Ramesses II": {
+    "bplace": {
+      "place": "Egypt (town unknown)",
+      "country": "Egypt",
+      "lat": 25.7,
+      "lon": 32.64
+    },
+    "why": "birthplace unknown; placed at Thebes (Luxor), the royal capital"
+  },
+  "Ann Richards": {
+    "bplace": {
+      "place": "Lacy Lakeview",
+      "country": "United States",
+      "lat": 31.63,
+      "lon": -97.11
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Hugo Chávez": {
+    "bplace": {
+      "place": "Sabaneta",
+      "country": "Venezuela",
+      "lat": 8.75,
+      "lon": -69.93
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Tennessee Williams": {
+    "bplace": {
+      "place": "Columbus",
+      "country": "United States",
+      "lat": 33.5,
+      "lon": -88.42
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Augustine of Hippo": {
+    "bplace": {
+      "place": "Thagaste",
+      "country": "Algeria",
+      "lat": 36.27,
+      "lon": 7.93
+    },
+    "why": "Pantheon has no birthplace; Wikidata (Souk Ahras today)"
+  },
+  "Cicero": {
+    "bplace": {
+      "place": "Arpino",
+      "country": "Italy",
+      "lat": 41.65,
+      "lon": 13.61
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Richard Dawson": {
+    "bplace": {
+      "place": "Gosport",
+      "country": "United Kingdom",
+      "lat": 50.8,
+      "lon": -1.12
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Buster Keaton": {
+    "bplace": {
+      "place": "Piqua",
+      "country": "United States",
+      "lat": 37.92,
+      "lon": -95.54
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Kublai Khan": {
+    "bplace": {
+      "place": "Mongolia (Mongol Empire)",
+      "country": "Mongolia",
+      "lat": 47.1,
+      "lon": 109.17
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Hammurabi": {
+    "bplace": {
+      "place": "Babylon",
+      "country": "Iraq",
+      "lat": 32.5,
+      "lon": 44.5
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Leon Trotsky": {
+    "bplace": {
+      "place": "Bereslavka",
+      "country": "Ukraine",
+      "lat": 47.89,
+      "lon": 32.29
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  },
+  "Syngman Rhee": {
+    "bplace": {
+      "place": "Pyongsan County",
+      "country": "North Korea",
+      "lat": 38.33,
+      "lon": 126.42
+    },
+    "why": "Pantheon has no birthplace; Wikidata"
+  }
+}

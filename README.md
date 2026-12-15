@@ -27,4 +27,18 @@ The bank is `web/answers.js`, generated from `word_list.csv` (exported from the 
 1. `node fetch_word_list.js` pulls each article's categories into `word_list_categories.jsonl`. It can be stopped and resumed; the full list takes about an hour.
 2. `node build_bank.js` removes categories that name the answer, keeps articles with 6 or more left, and writes `web/answers.js` and `word_list_report.csv` (what was kept or dropped, and why).
 
+## People mode
+
+People mode (the default) only picks answers that are people, and every guess must be a person. Each guess is also compared on five profile tiles: born, died, gender, birthplace and profession. Only people in MIT Pantheon are answers; occupations and birthplaces come from Pantheon: see `PEOPLE_TAXONOMY.md`.
+
+The answers' profiles are in `web/people_bank.js`. After rebuilding the answer bank, rebuild them:
+
+1. `node fetch_people.js` looks up every answer on Wikidata, keeps the people, and fetches their Wikipedia one-line descriptions and which dates are marked circa (`people_raw.jsonl`, `people_refs.json`, `people_desc.json`, `people_circa.json`). It can be stopped and resumed.
+2. `node fetch_pantheon.js` looks up each person's Pantheon occupation and birthplace (`people_pantheon.json`).
+3. `node build_people.js` builds the profiles with the rules in `web/people.js`, applies the hand-researched fixes in `people_overrides.json`, and writes `web/people_bank.js` and `people_report.csv` (every profile, and anything still missing).
+
+Guesses that are not in the answer bank are looked up on Wikidata and Pantheon live, in the player's browser, with the same rules.
+
+Pantheon data (https://pantheon.world) by Datawheel is licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). `web/people_bank.js` contains occupations and birthplaces derived from it and is shared under the same license.
+
 New answers reach players only after a push to `main`. Each visit starts a random puzzle the player has not finished. Finished puzzles are archived in each player's own browser and stay out of play until the archive is reset.

@@ -136,13 +136,32 @@
   details { margin-top:34px; color:var(--dim); font-size:15px; }
   details label { display:block; margin:8px 0; }
   .empty { color:var(--dim); padding:10px 0; }
-  @media (prefers-reduced-motion: reduce) { .cat.new, .result .mark { animation:none; } }
+  /* Mode switch and People-mode profile */
+  .modes { display:inline-flex; margin-top:14px; border:1px solid var(--line); }
+  .modes button { border:0; padding:8px 16px; color:var(--dim); }
+  .modes button[aria-pressed="true"] { background:var(--text); color:var(--bg); }
+  .profile { display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:8px; margin-top:10px; }
+  .tile { position:relative; min-height:78px; padding:9px 11px; border:1px solid var(--line); background:var(--panel); overflow-wrap:anywhere; }
+  .tile .lab { display:block; font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); }
+  .tile .val { display:block; margin-top:3px; font-weight:400; line-height:1.3; }
+  .tile .val.unknown { color:var(--dim); }
+  .tile .hint { display:block; margin-top:3px; font-size:13px; line-height:1.3; opacity:.85; }
+  .tile.hit { background:#6fbf8e; border-color:#6fbf8e; color:#10261a; }
+  .tile.splash { background:#e2c35b; border-color:#e2c35b; color:#2a2108; }
+  .tile.hit .lab, .tile.splash .lab { color:inherit; opacity:.85; }
+  .tile.new { animation: reveal 1.2s ease-out; }
+  .pchips { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0 2px; }
+  .pchip { padding:1px 8px; font-size:14px; border:1px solid var(--line); color:var(--miss); }
+  .pchip.hit { background:#6fbf8e; border-color:#6fbf8e; color:#10261a; }
+  .pchip.splash { background:#e2c35b; border-color:#e2c35b; color:#2a2108; }
+  @media (prefers-reduced-motion: reduce) { .cat.new, .result .mark, .tile.new { animation:none; } }
 </style>
 </head>
 <body>
 <main>
   <header>
     <h1 aria-label="Cattleship"><span>CAT</span>TLESHIP</h1>
+    <div class="modes" role="group" aria-label="Mode"><button data-mode="people">People</button><button data-mode="all">Everything</button></div>
   </header>
 
   <div class="top">
@@ -165,6 +184,11 @@
     <div class="panel" id="archBox" hidden></div>
   </div>
 
+  <div id="profBox" hidden>
+    <h2>Profile</h2>
+    <div class="profile" id="profile"></div>
+  </div>
+
   <h2 id="boardHead">Categories found</h2>
   <div class="panel" id="board"></div>
 
@@ -176,6 +200,13 @@
        one year, number, nationality or place is a <b>splash</b> and appears masked. No overlap is a <b>miss</b>.
        A probe that only re-finds what you know is <b>already charted</b>. Guess the article itself to <b>sink</b> it.
        A hint unlocks after three probes in a row that find nothing new.</p>
+    <p><b>People mode</b>: the answer is a person and every guess must be a person. Each guess is also compared on five profile
+       tiles. Green is a hit, yellow a splash. <b>Born</b> and <b>died</b>: the same decade is a hit, the same century a splash,
+       and an arrow says whether the answer is later (↑) or earlier (↓) than your guess. Dates known only roughly
+       (“c. 470 BC”) count to the century. <b>Birthplace</b>: born in the same present-day country is a hit; otherwise
+       you see the distance and direction from your guess's birthplace to the answer's, yellow within 1,000 km.
+       <b>Gender</b> is a hit or nothing. <b>Profession</b>: the same occupation is a hit, the same industry a splash
+       (occupations, industries and birthplaces from <a href="https://pantheon.world" target="_blank" rel="noopener">MIT Pantheon</a>, CC BY-SA 4.0).</p>
     <label>Starting category:
       <select id="optStart"><option value="random">random</option><option value="mid" selected>mid-sized (50–500 members)</option></select></label>
     <label><input type="checkbox" id="optBlanks"> Show hidden categories as sized blanks</label>
@@ -195,6 +226,8 @@
 
 <script src="answers.js"></script>
 <script src="leak.js"></script>
+<script src="people.js"></script>
+<script src="people_bank.js"></script>
 <script>
 const LEVELS = { E: "Easy", M: "Medium", T: "Tricky", H: "Hard", V: "Very hard" };   // from the word list's score
 
@@ -228,15 +261,16 @@ async function api(params) {
 }
 const stripCat = (t) => t.replace(/^Category:/, "");
 async function fetchArticle(title) {
-  const cats = []; let page, cont = {};
+  const cats = []; let page, cont = {}, desc = "";
   do {
-    const d = await api({ action: "query", titles: title, redirects: "1", prop: "categories|pageprops",
+    const d = await api({ action: "query", titles: title, redirects: "1", prop: "categories|pageprops|description",
       clshow: "!hidden", cllimit: "max", ppprop: "disambiguation", ...cont });
     page = d.query.pages[0];
+    if (page.description) desc = page.description;
     for (const c of page.categories || []) cats.push(stripCat(c.title));
     cont = d.continue || null;
   } while (cont);
-  return { title: page.title, pageid: page.pageid, missing: !!page.missing, cats,
+  return { title: page.title, pageid: page.pageid, missing: !!page.missing, cats, desc,
     disambig: !!(page.pageprops && "disambiguation" in page.pageprops) };
 }
 async function fetchSizes(cats) {
@@ -275,7 +309,7 @@ async function newGame(n, label) {
   G = null; $("q").disabled = true; clearGuess(); $("q").placeholder = "Loading puzzle…";
   setOver(false); $("winBox").innerHTML = ""; $("board").innerHTML = ""; setMsg("");
   $("log").innerHTML = '<div class="empty">No probes yet. Guess any Wikipedia article.</div>';
-  $("levelBox").hidden = true;
+  $("levelBox").hidden = true; $("profBox").hidden = true;
   try {
     const answer = BANK[n % BANK.length].slice(1);
     const art = await fetchArticle(answer);
@@ -291,8 +325,13 @@ async function newGame(n, label) {
     if ($("optStart").value === "mid") { const mid = cats.filter((c) => c.size >= 50 && c.size <= 500); if (mid.length) pool = mid; }
     pool[Math.floor(rand() * pool.length)].revealed = true;
     G = { n, bankTitle: answer, label, answer: art, cats, probes: [], seen: new Set(), dry: 0, over: false };
+    // People mode: the answer's profile and what has been found of it so far
+    G.person = mode === "people" ? unpack(PEOPLE[answer]) : null;
+    G.pk = newKnown();
+    G.tileSig = {};
+    $("profBox").hidden = !G.person;
     $("levelBox").textContent = "Difficulty: " + LEVELS[BANK[n % BANK.length][0]]; $("levelBox").hidden = false;
-    $("q").disabled = false; $("q").placeholder = "Guess any Wikipedia article…"; $("q").focus();
+    $("q").disabled = false; $("q").placeholder = G.person ? "Guess a person…" : "Guess any Wikipedia article…"; $("q").focus();
     render();
   } catch (e) { if (seq === loadSeq) { setMsg("Could not load the puzzle: " + esc(e.message)); setOver(true); } }
 }
@@ -365,20 +404,44 @@ async function probe(title) {
     return setMsg("Pick the article you meant. This does not count as a probe.");
   }
   if (G.seen.has(art.pageid)) return setMsg("You already probed <b>" + esc(art.title) + "</b>.");
-  G.seen.add(art.pageid);
-  G.cats.forEach((c) => (c.fresh = false));
   if (art.pageid === G.answer.pageid) {
+    G.seen.add(art.pageid); G.cats.forEach((c) => (c.fresh = false));
     G.probes.push({ title: art.title, kind: "sunk", emoji: "⚓", what: "Sunk!" });
     return finish(true);
   }
+  // People mode: only people count, and each one is compared on the profile tiles.
+  let cmp = null, gp = null;
+  if (G.person) {
+    if (PEOPLE[art.title]) gp = unpack(PEOPLE[art.title]);
+    else {
+      setMsg("Looking up <b>" + esc(art.title) + "</b>…");
+      try { gp = await fetchProfile(art.title, art.cats, art.desc, art.pageid); }
+      catch (e) {   // Wikidata unreachable: fall back to what the categories say, if the article looks like a person
+        gp = art.cats.some((c) => /^\d+s?( BC)? births$|^Living people$/.test(c)) ? buildProfile({ births: [], deaths: [], genders: [], occs: [] }, art.cats, art.desc) : null;
+      }
+      if (stale()) return;
+      if (G.seen.has(art.pageid)) return setMsg("You already probed <b>" + esc(art.title) + "</b>.");
+    }
+    if (!gp) return setMsg("<b>" + esc(art.title) + "</b> is not a person. In People mode, guess a person. This does not count as a probe.");
+    cmp = compareProfiles(G.person, gp);
+  }
+  G.seen.add(art.pageid);
+  G.cats.forEach((c) => (c.fresh = false));
   const r = applyProbe(art.cats);
+  const pNew = cmp ? applyProfile(cmp, gp, art.title) : null;   // { hit, splash } counts of tiles this probe improved
+  const pHit = pNew ? pNew.hit : 0, pSplash = pNew ? pNew.splash : 0;
+  const plural = (n, w, ws) => n + " " + (n === 1 ? w : ws);
   let kind, emoji, what;
-  if (r.hits.length) { kind = "hit"; emoji = "🐄"; what = r.hits.length + " hit" + (r.hits.length > 1 ? "s" : "") + (r.splashes.length ? ", " + r.splashes.length + " splash" + (r.splashes.length > 1 ? "es" : "") : ""); }
-  else if (r.splashes.length) { kind = "splash"; emoji = "💦"; what = r.splashes.length + " splash" + (r.splashes.length > 1 ? "es" : ""); }
-  else if (r.overlap) { kind = "charted"; emoji = "🧭"; what = "Already charted: nothing new"; }
+  const parts = [];
+  if (r.hits.length) parts.push(plural(r.hits.length, "hit", "hits"));
+  if (r.splashes.length) parts.push(plural(r.splashes.length, "splash", "splashes"));
+  if (pHit || pSplash) parts.push("profile: " + [pHit ? plural(pHit, "hit", "hits") : "", pSplash ? plural(pSplash, "splash", "splashes") : ""].filter(Boolean).join(", "));
+  if (r.hits.length || pHit) { kind = "hit"; emoji = "🐄"; what = parts.join(", "); }
+  else if (r.splashes.length || pSplash) { kind = "splash"; emoji = "💦"; what = parts.join(", "); }
+  else if (r.overlap || (cmp && ["born", "died", "gender", "place", "job"].some((f) => cmp[f].st !== "miss"))) { kind = "charted"; emoji = "🧭"; what = "Already charted: nothing new"; }
   else { kind = "miss"; emoji = "🌊"; what = "Miss"; }
   G.dry = (kind === "hit" || kind === "splash") ? 0 : G.dry + 1;
-  G.probes.push({ title: art.title, kind, emoji, what, cats: classify(art.cats) });
+  G.probes.push({ title: art.title, kind, emoji, what, cats: classify(art.cats), chips: cmp ? profileChips(gp, cmp) : null });
   showResult(kind, art.title, what);
   render();
 }
@@ -430,7 +493,7 @@ const mark = (k) => k === "blank"
 // The big result shown under the search field after each probe
 const WORDS = { hit: "Hit", splash: "Splash", miss: "Miss", charted: "Nothing new" };
 function showResult(kind, title, what) {
-  const detail = { miss: "shares nothing", charted: "adds no categories" }[kind] || what;
+  const detail = { miss: "shares nothing", charted: G && G.person ? "adds nothing new" : "adds no categories" }[kind] || what;
   setMsg(`<div class="result ${kind}">${mark(kind)}<div><div class="word">${WORDS[kind]}</div><div class="detail"><b>${esc(title)}</b> ${esc(detail)}</div></div></div>`);
 }
 function catList(p, open) {
@@ -481,13 +544,79 @@ function render() {
   if ($("optBlanks").checked && !G.over)
     for (const c of blank.slice().sort((a, b) => (a.size || 0) - (b.size || 0))) h += `<div class="cat blank"><span class="tag">${mark("blank")}</span><span class="name">hidden</span><span class="size">${fmt(c.size)}</span></div>`;
   $("board").innerHTML = h;
+  if (G.person) renderProfile();
   const left = masked.length + blank.length;
   $("boardHead").textContent = G.over ? "All categories" : "Categories found" + ($("optCount").checked || $("optBlanks").checked ? " (" + left + " still hidden)" : "");
-  $("log").innerHTML = G.probes.length ? G.probes.map((p, i) => `<div class="probe"><span class="n">${i + 1}</span><span class="icon">${mark(p.kind)}</span><span class="body"><b>${esc(p.title)}</b> <span class="what ${p.kind}">${esc(p.what)}</span>${catList(p, i === G.probes.length - 1)}</span></div>`).join("")
+  $("log").innerHTML = G.probes.length ? G.probes.map((p, i) => `<div class="probe"><span class="n">${i + 1}</span><span class="icon">${mark(p.kind)}</span><span class="body"><b>${esc(p.title)}</b> <span class="what ${p.kind}">${esc(p.what)}</span>${p.chips ? '<div class="pchips">' + p.chips.map((c) => `<span class="pchip ${c.st}">${esc(c.t)}</span>`).join("") + "</div>" : ""}${catList(p, i === G.probes.length - 1)}</span></div>`).join("")
     : '<div class="empty">No probes yet. Guess any Wikipedia article.</div>';
   $("hintBtn").disabled = G.over || G.dry < 3;
   $("giveBtn").disabled = G.over;
   renderMissed();
+}
+
+// ---------- People mode: profile tiles ----------
+const unpack = (a) => a && { born: a[0], bornPrec: a[1], living: a[2] === "L", died: a[2] === "L" ? null : a[2], diedPrec: a[3], gender: a[4],
+  bplace: a[5] && { place: a[5][0], country: a[5][1], lat: a[5][2], lon: a[5][3] }, jobs: [a[6]] };
+const RANK = { miss: 0, splash: 1, hit: 2 };
+const yearText = (y) => (y == null ? "?" : y < 0 ? -y + " BC" : String(y));
+const ARROW = { up: "↑", down: "↓" };   // dates: the answer is later (↑) or earlier (↓) than the guess
+const COMPASS = { N: "↑", NE: "↗", E: "→", SE: "↘", S: "↓", SW: "↙", W: "←", NW: "↖" };   // birthplace: direction to the answer
+const kmText = (km) => km.toLocaleString("en-US") + " km";
+function newKnown() { return { born: { st: "miss", lo: null, hi: null }, died: { st: "miss", lo: null, hi: null }, gender: "miss", place: { st: "miss", best: null }, job: "miss" }; }
+// Fold one comparison into what is known. Returns how many tiles became a hit or a splash.
+function applyProfile(c, gp, title) {
+  const k = G.pk, out = { hit: 0, splash: 0 };
+  for (const f of ["born", "died"]) {
+    const y = f === "born" ? gp.born : gp.living ? null : gp.died, cur = k[f];
+    if (RANK[c[f].st] > RANK[cur.st]) { cur.st = c[f].st; out[c[f].st]++; }
+    // narrow the range the answer lies in
+    if (y != null && c[f].arrow === "up" && (cur.lo == null || y > cur.lo)) cur.lo = y;
+    if (y != null && c[f].arrow === "down" && (cur.hi == null || y < cur.hi)) cur.hi = y;
+    if (f === "died" && gp.living && c.died.arrow === "down") cur.dead = true;   // a living guess and an earlier answer: the answer has died
+  }
+  if (RANK[c.gender.st] > RANK[k.gender]) { k.gender = c.gender.st; out.hit++; }
+  if (RANK[c.job.st] > RANK[k.job]) { k.job = c.job.st; out[c.job.st]++; }
+  const p = k.place;
+  if (c.place.km != null && (!p.best || c.place.km < p.best.km)) p.best = { km: c.place.km, dir: c.place.dir, from: gp.bplace.place, who: title };
+  if (RANK[c.place.st] > RANK[p.st]) { p.st = c.place.st; out[c.place.st]++; }
+  return out;
+}
+// The guess's own profile, each part coloured by how it compares with the answer (for the log).
+function profileChips(g, c) {
+  const chips = [];
+  const approx = (prec) => (prec && prec <= 7 ? "c. " : "");
+  chips.push({ t: "Born " + approx(g.bornPrec) + yearText(g.born) + (c.born.arrow ? " " + ARROW[c.born.arrow] : ""), st: c.born.st });
+  chips.push({ t: (g.living ? "Living" : "Died " + approx(g.diedPrec) + yearText(g.died)) + (c.died.arrow ? " " + ARROW[c.died.arrow] : ""), st: c.died.st });
+  if (g.gender) chips.push({ t: g.gender, st: c.gender.st });
+  chips.push({ t: g.bplace ? g.bplace.country + (c.place.km ? " · " + kmText(c.place.km) + " " + COMPASS[c.place.dir] : "") : "Birthplace unknown", st: c.place.st });
+  if (g.jobs[0]) chips.push({ t: fmtJob(g.jobs[0]), st: c.job.st });
+  return chips;
+}
+function profileTiles() {
+  const A = G.person, k = G.pk, over = G.over, tiles = [];
+  const range = (r) => (r.lo != null && r.hi != null ? "between " + yearText(r.lo) + " and " + yearText(r.hi) : r.lo != null ? "after " + yearText(r.lo) : r.hi != null ? "before " + yearText(r.hi) : "");
+  const yearTile = (label, y, prec, r, living) => {
+    if (over) return { label, st: r.st === "miss" ? "" : r.st, val: living ? "Living" : prec >= 9 ? yearText(y) : prec === 8 ? fmtDecade(y) : "c. " + fmtCentury(y) };
+    if (living) return { label, st: r.st === "hit" ? "hit" : "", val: r.st === "hit" ? "Living" : null, sub: r.st === "hit" ? "" : range(r) };
+    if (r.st === "hit") return { label, st: "hit", val: prec <= 7 ? fmtCentury(y) : fmtDecade(y) };
+    return { label, st: r.st === "splash" ? "splash" : "", val: r.st === "splash" ? fmtCentury(y) : r.dead ? "Dead" : null, sub: range(r) };
+  };
+  tiles.push(yearTile("Born", A.born, A.bornPrec, k.born, false));
+  tiles.push(yearTile("Died", A.died, A.diedPrec, k.died, A.living));
+  tiles.push({ label: "Gender", st: k.gender === "hit" ? "hit" : "", val: over || k.gender === "hit" ? A.gender : null });
+  const p = k.place, best = p.best;
+  if (over) tiles.push({ label: "Birthplace", st: p.st === "miss" ? "" : p.st, val: A.bplace.place + ", " + A.bplace.country });
+  else if (p.st === "hit") tiles.push({ label: "Birthplace", st: "hit", val: A.bplace.country, sub: best && best.km ? "nearest guess " + kmText(best.km) + " away" : "" });
+  else tiles.push({ label: "Birthplace", st: p.st === "splash" ? "splash" : "", val: best ? kmText(best.km) + " " + COMPASS[best.dir] : null, sub: best ? "from " + best.from + " (" + best.who + ")" : "" });
+  tiles.push({ label: "Profession", st: k.job === "miss" ? "" : k.job, val: over || k.job === "hit" ? fmtJob(A.jobs[0]) : k.job === "splash" ? fmtJob(GROUP_OF[A.jobs[0]]) : null });
+  return tiles;
+}
+function renderProfile() {
+  $("profile").innerHTML = profileTiles().map((t) => {
+    const sig = t.st + "|" + t.val + "|" + t.sub, fresh = !G.over && G.tileSig[t.label] !== undefined && G.tileSig[t.label] !== sig && (t.st || t.val);
+    G.tileSig[t.label] = sig;
+    return `<div class="tile ${t.st}${fresh ? " new" : ""}"><span class="lab">${t.label}</span><span class="val${t.val ? "" : " unknown"}">${t.val ? esc(t.val) : "?"}</span>${t.sub ? `<span class="hint">${esc(t.sub)}</span>` : ""}</div>`;
+  }).join("");
 }
 
 // ---------- autocomplete ----------
@@ -552,13 +681,25 @@ function renderArchive() {
 readArchive(); renderArchive();
 
 // ---------- controls ----------
+// People mode (the default) only picks people; Everything mode picks from the whole bank. The choice is kept in this browser.
+const MODE_KEY = "cattleship-mode";
+let mode = "people";
+try { if (localStorage.getItem(MODE_KEY) === "all") mode = "all"; } catch (e) {}
+function showMode() { document.querySelectorAll(".modes button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === mode)); }
+document.querySelectorAll(".modes button").forEach((b) => (b.onclick = () => {
+  if (b.dataset.mode === mode) return;
+  if (G && !G.over && G.probes.length && !confirm("Switch mode? This puzzle will be left unfinished.")) return;
+  mode = b.dataset.mode; try { localStorage.setItem(MODE_KEY, mode); } catch (e) {}
+  showMode(); newRandom();
+}));
+showMode();
 const isArchived = (n) => archive.some((a) => a.title === BANK[n % BANK.length].slice(1));
 // Start a random puzzle that is not in the archive. Archived ones come back only after a reset.
 function newRandom() {
   readArchive(); renderArchive();   // include anything finished in another tab
   const done = new Set(archive.map((a) => a.title)), pool = [];
-  BANK.forEach((b, i) => { if (!done.has(b.slice(1)) && !(G && G.n === i)) pool.push(i); });
-  if (!pool.length) { setOver(true); return setMsg("You've played every puzzle. Reset the archive to play them again."); }
+  BANK.forEach((b, i) => { if (!done.has(b.slice(1)) && !(G && G.n === i) && (mode !== "people" || PEOPLE[b.slice(1)])) pool.push(i); });
+  if (!pool.length) { setOver(true); return setMsg("You've played every " + (mode === "people" ? "People puzzle" : "puzzle") + ". Reset the archive to play them again."); }
   const n = pool[Math.floor(Math.random() * pool.length)];
   newGame(n, "#" + (n + 1));
 }
@@ -576,7 +717,10 @@ function setOver(over) { document.body.classList.toggle("over", over);  $("q").p
 $("missBox").addEventListener("toggle", (e) => { const t = e.target.dataset && e.target.dataset.theme; if (t) e.target.open ? openThemes.add(t) : openThemes.delete(t); }, true);
 $("optBlanks").onchange = render; $("optCount").onchange = render;
 const qn = new URLSearchParams(location.search).get("n");
-if (Number.isInteger(+qn) && +qn >= 1 && !isArchived(+qn - 1)) newGame(+qn - 1, "#" + (+qn)); else newRandom();
+if (Number.isInteger(+qn) && +qn >= 1 && !isArchived(+qn - 1)) {
+  if (!PEOPLE[BANK[(+qn - 1) % BANK.length].slice(1)]) { mode = "all"; showMode(); }   // a shared link to a puzzle that is not a person
+  newGame(+qn - 1, "#" + (+qn));
+} else newRandom();
 </script>
 </body>
 </html>
