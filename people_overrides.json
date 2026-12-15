@@ -29,12 +29,12 @@
   },
   "Millard Fillmore": {
     "bplace": {
-      "place": "Summerhill",
+      "place": "Moravia, New York",
       "country": "United States",
-      "lat": 42.64,
-      "lon": -76.33
+      "lat": 42.71,
+      "lon": -76.42
     },
-    "why": "Pantheon has no birthplace; Wikidata"
+    "why": "birthplace checked against Wikipedia's infobox: Moravia, New York (Summerhill today)"
   },
   "Caligula": {
     "bplace": {
@@ -566,5 +566,293 @@
       "lon": -73.95
     },
     "why": "born in Brooklyn (Wikipedia, Wikidata); Pantheon had the centre of New York City"
+  },
+  "Michelangelo": {
+    "bplace": {
+      "place": "Caprese Michelangelo",
+      "country": "Italy",
+      "lat": 43.64,
+      "lon": 11.99
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born in Caprese, not Arezzo"
+  },
+  "Francis of Assisi": {
+    "bplace": {
+      "place": "Assisi",
+      "country": "Italy",
+      "lat": 43.07,
+      "lon": 12.62
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born in Assisi, not Perugia"
+  },
+  "Tim Conway": {
+    "bplace": {
+      "place": "Willoughby, Ohio",
+      "country": "United States",
+      "lat": 41.64,
+      "lon": -81.41
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born in Willoughby, grew up in Chagrin Falls"
+  },
+  "Jimmy Connors": {
+    "bplace": {
+      "place": "East St. Louis, Illinois",
+      "country": "United States",
+      "lat": 38.62,
+      "lon": -90.15
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born in East St. Louis, grew up in Belleville"
+  },
+  "Margot Robbie": {
+    "bplace": {
+      "place": "Gold Coast, Queensland",
+      "country": "Australia",
+      "lat": -28.02,
+      "lon": 153.4
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born on the Gold Coast, not Dalby"
+  },
+  "DeForest Kelley": {
+    "bplace": {
+      "place": "Toccoa, Georgia",
+      "country": "United States",
+      "lat": 34.58,
+      "lon": -83.33
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born in Toccoa, not Atlanta"
+  },
+  "Luke Bryan": {
+    "bplace": {
+      "place": "Edison, Georgia",
+      "country": "United States",
+      "lat": 31.56,
+      "lon": -84.74
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born in Edison, grew up in Leesburg"
+  },
+  "Kid Rock": {
+    "bplace": {
+      "place": "Dearborn, Michigan",
+      "country": "United States",
+      "lat": 42.32,
+      "lon": -83.18
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born in Dearborn, grew up in Romeo"
+  },
+  "Pat Morita": {
+    "bplace": {
+      "place": "Sacramento, California",
+      "country": "United States",
+      "lat": 38.58,
+      "lon": -121.49
+    },
+    "why": "birthplace checked against Wikipedia's infobox: Sacramento, not Isleton"
+  },
+  "Larry McMurtry": {
+    "bplace": {
+      "place": "Wichita Falls, Texas",
+      "country": "United States",
+      "lat": 33.91,
+      "lon": -98.49
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born in Wichita Falls, grew up in Archer City"
+  },
+  "Shawn Mendes": {
+    "bplace": {
+      "place": "Toronto",
+      "country": "Canada",
+      "lat": 43.65,
+      "lon": -79.38
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born in Toronto, grew up in Pickering"
+  },
+  "Vanessa Williams": {
+    "bplace": {
+      "place": "Tarrytown, New York",
+      "country": "United States",
+      "lat": 41.08,
+      "lon": -73.86
+    },
+    "why": "birthplace checked against Wikipedia's infobox: Tarrytown, not the Bronx"
+  },
+  "Judd Apatow": {
+    "bplace": {
+      "place": "Queens, New York City",
+      "country": "United States",
+      "lat": 40.73,
+      "lon": -73.79
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born in New York City (Queens), grew up in Syosset"
+  },
+  "Viggo Mortensen": {
+    "bplace": {
+      "place": "Manhattan",
+      "country": "United States",
+      "lat": 40.78,
+      "lon": -73.97
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born in Manhattan, not Watertown"
+  },
+  "Molly Shannon": {
+    "bplace": {
+      "place": "Shaker Heights, Ohio",
+      "country": "United States",
+      "lat": 41.47,
+      "lon": -81.54
+    },
+    "why": "birthplace checked against Wikipedia's infobox: Shaker Heights, not Cleveland"
+  },
+  "Jerry Rice": {
+    "bplace": {
+      "place": "Starkville, Mississippi",
+      "country": "United States",
+      "lat": 33.45,
+      "lon": -88.82
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born in Starkville, grew up in Crawford"
+  },
+  "John Candy": {
+    "bplace": {
+      "place": "Newmarket, Ontario",
+      "country": "Canada",
+      "lat": 44.06,
+      "lon": -79.46
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born in Newmarket, not Toronto"
+  },
+  "Paul Newman": {
+    "bplace": {
+      "place": "Cleveland Heights, Ohio",
+      "country": "United States",
+      "lat": 41.52,
+      "lon": -81.56
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born in Cleveland Heights, grew up in Shaker Heights"
+  },
+  "Lindsey Graham": {
+    "bplace": {
+      "place": "Seneca, South Carolina",
+      "country": "United States",
+      "lat": 34.69,
+      "lon": -82.95
+    },
+    "why": "birthplace checked against Wikipedia's infobox: born in Seneca, grew up in Central"
+  },
+  "Kim Jong Il": {
+    "bplace": {
+      "place": "Voroshilov (Ussuriysk)",
+      "country": "Russia",
+      "lat": 43.8,
+      "lon": 131.95
+    },
+    "why": "birthplace checked against Wikipedia's infobox: Voroshilov, per Wikipedia; Soviet records differ"
+  },
+  "Wolfgang Amadeus Mozart": {
+    "bplace": {
+      "place": "Salzburg",
+      "country": "Austria",
+      "lat": 47.8,
+      "lon": 13.04
+    },
+    "why": "place name shown as the town (data had a building or hospital)"
+  },
+  "Lady Gaga": {
+    "bplace": {
+      "place": "Manhattan",
+      "country": "United States",
+      "lat": 40.77,
+      "lon": -73.96
+    },
+    "why": "place name shown as the town (data had a building or hospital)"
+  },
+  "Lou Reed": {
+    "bplace": {
+      "place": "Brooklyn",
+      "country": "United States",
+      "lat": 40.66,
+      "lon": -73.91
+    },
+    "why": "place name shown as the town (data had a building or hospital)"
+  },
+  "George Washington": {
+    "bplace": {
+      "place": "Popes Creek, Virginia",
+      "country": "United States",
+      "lat": 38.19,
+      "lon": -76.92
+    },
+    "why": "place name shown as the town (data had a building or hospital)"
+  },
+  "Michael Collins (Irish leader)": {
+    "bplace": {
+      "place": "Clonakilty",
+      "country": "Ireland",
+      "lat": 51.62,
+      "lon": -8.98
+    },
+    "why": "place name shown as the town (data had a building or hospital)"
+  },
+  "Catherine of Aragon": {
+    "bplace": {
+      "place": "Alcalá de Henares",
+      "country": "Spain",
+      "lat": 40.48,
+      "lon": -3.37
+    },
+    "why": "place name shown as the town (data had a building or hospital)"
+  },
+  "Puyi": {
+    "bplace": {
+      "place": "Beijing",
+      "country": "China",
+      "lat": 39.94,
+      "lon": 116.38
+    },
+    "why": "place name shown as the town (data had a building or hospital)"
+  },
+  "Kiefer Sutherland": {
+    "bplace": {
+      "place": "Paddington, London",
+      "country": "United Kingdom",
+      "lat": 51.52,
+      "lon": -0.17
+    },
+    "why": "place name shown as the town (data had a hospital or park)"
+  },
+  "Prince Harry, Duke of Sussex": {
+    "bplace": {
+      "place": "Paddington, London",
+      "country": "United Kingdom",
+      "lat": 51.52,
+      "lon": -0.17
+    },
+    "why": "place name shown as the town (data had a hospital or park)"
+  },
+  "William, Prince of Wales": {
+    "bplace": {
+      "place": "Paddington, London",
+      "country": "United Kingdom",
+      "lat": 51.52,
+      "lon": -0.17
+    },
+    "why": "place name shown as the town (data had a hospital or park)"
+  },
+  "Sarah Ferguson": {
+    "bplace": {
+      "place": "Marylebone, London",
+      "country": "United Kingdom",
+      "lat": 51.52,
+      "lon": -0.15
+    },
+    "why": "place name shown as the town (data had a hospital or park)"
+  },
+  "Abraham Lincoln": {
+    "bplace": {
+      "place": "Hodgenville, Kentucky",
+      "country": "United States",
+      "lat": 37.53,
+      "lon": -85.74
+    },
+    "why": "place name shown as the town (data had a hospital or park)"
   }
 }
