@@ -8,7 +8,7 @@
 <style>
   /* Style guide: Deep hull, hairlines instead of boxes, stencil for titles only. */
   :root { color-scheme:dark; --bg:#2a3443; --panel:#222b38; --line:#4a5668; --text:#eef0f2; --dim:#aab3c0;
-          --hit:#a9d3bd; --splash:#e3c99a; --miss:#aab3c0; --sand:#e3c99a;
+          --hit:#a9d3bd; --splash:#e3c99a; --miss:#aab3c0; --no:#ee9f91; --sand:#e3c99a;
           --body:"Jost", system-ui, "Segoe UI", sans-serif; --stencil:"Stardos Stencil", Georgia, serif; }
   * { box-sizing: border-box; }
   [hidden] { display:none !important; }
@@ -20,10 +20,13 @@
   h1 span { color:var(--sand); }
   .sub { display:block; min-height:20px; color:var(--dim); font-size:13px; letter-spacing:.2em; text-transform:uppercase; }
   h2 { font:400 20px/1.3 var(--stencil); letter-spacing:.12em; text-transform:uppercase; margin:34px 0 4px; }
-  .mark { display:block; flex:none; width:16px; height:16px; }
+  .mark { display:block; flex:none; width:22px; height:22px; }
+  .mark.miss { color:var(--no); } .mark.charted { color:var(--dim); } .mark.blank { color:var(--miss); }
+  .cut { fill:none; stroke:#1b2430; stroke-linecap:round; stroke-linejoin:round; }
+  .cut .solid { fill:#1b2430; stroke:none; }
   .cat, .probe { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
   .cat { align-items:baseline; }
-  .cat .tag { flex:none; align-self:flex-start; padding-top:5px; }
+  .cat .tag { flex:none; align-self:flex-start; padding-top:2px; }
   .cat .name { min-width:0; overflow-wrap:anywhere; }
   .hit { color:var(--hit); } .splash { color:var(--splash); } .miss { color:var(--miss); }
   .cat.hit .name { color:var(--hit); }
@@ -48,15 +51,28 @@
   .opt.sel .via, .opt:hover .via { color:var(--text); }
   .msg { min-height:26px; margin:12px 0 0; color:var(--dim); }
   .msg b { color:var(--text); }
+  .msg.tall { min-height:92px; }
+  .result { display:flex; align-items:center; gap:18px; min-height:92px; padding:12px 18px; border:2px solid currentColor; background:var(--panel); }
+  .result.miss { color:var(--no); } .result.charted { color:var(--dim); }
+  .result .mark { width:56px; height:56px; animation:pop .35s ease-out; }
+  .result .word { font:400 28px/1.15 var(--stencil); letter-spacing:.08em; text-transform:uppercase; }
+  .result .detail { color:var(--text); overflow-wrap:anywhere; }
+  .result > div { min-width:0; }
+  @keyframes pop { from { transform:scale(.4); } 70% { transform:scale(1.12); } }
   .probe .n { color:var(--dim); width:20px; flex:none; }
-  .probe .icon { padding-top:5px; }
+  .probe .icon { padding-top:1px; } .probe .icon .mark { width:26px; height:26px; }
   .probe .what { color:var(--dim); font-size:15px; }
+  .probe .what.hit, .probe .what.splash, .probe .what.miss { display:block; font-weight:500; letter-spacing:.06em; text-transform:uppercase; color:var(--hit); }
+  .probe .what.splash { color:var(--splash); } .probe .what.miss { color:var(--no); }
   .probe .body { flex:1; min-width:0; }
   summary { cursor:pointer; }
   .probe details { margin-top:4px; font-size:14px; color:var(--dim); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px; }
   .chip { display:inline-flex; gap:7px; align-items:center; border:1px solid var(--line); padding:2px 9px; color:var(--miss); overflow-wrap:anywhere; }
-  .chip .mark { width:12px; height:12px; }
+  .chip .mark { width:15px; height:15px; }
+  .ruled { list-style:none; margin:6px 0 2px; padding:0; }
+  .ruled li { padding:6px 0; color:var(--text); overflow-wrap:anywhere; }
+  .ruled small { display:block; color:var(--dim); font-size:.9em; }
   .chip.hit { color:var(--hit); } .chip.splash { color:var(--splash); }
   .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:22px; align-items:center; }
   button { font:400 13px var(--body); letter-spacing:.12em; text-transform:uppercase; padding:11px 15px; background:none; color:var(--text);
@@ -98,7 +114,9 @@
     input[type=text] { font-size:clamp(24px, 1.900vw, 32px); padding:12px 0; }
     h2 { font-size:clamp(22px, 1.750vw, 30px); margin-top:clamp(22px, 3.500vh, 40px); }
     .cat { padding:clamp(11px, 1.600vh, 18px) 0; gap:16px; }
-    .mark { width:20px; height:20px; }
+    .mark { width:26px; height:26px; }
+    .result { padding:14px 24px; gap:24px; } .msg.tall, .result { min-height:104px; }
+    .result .mark { width:68px; height:68px; } .result .word { font-size:40px; }
     .size { font-size:.85em; }
     .acts button, .logbtn { font-size:13px; }
     .ic { width:34px; height:34px; }
@@ -118,7 +136,7 @@
   details { margin-top:34px; color:var(--dim); font-size:15px; }
   details label { display:block; margin:8px 0; }
   .empty { color:var(--dim); padding:10px 0; }
-  @media (prefers-reduced-motion: reduce) { .cat.new { animation:none; } }
+  @media (prefers-reduced-motion: reduce) { .cat.new, .result .mark { animation:none; } }
 </style>
 </head>
 <body>
@@ -132,7 +150,7 @@
     <input type="text" id="q" placeholder="Loading puzzle…" autocomplete="off" disabled>
     <div class="drop" id="drop"></div>
   </div>
-  <div class="msg" id="msg"></div>
+  <div class="msg" id="msg" role="status"></div>
   <div class="acts" id="acts">
     <button id="hintBtn" disabled title="Unlocks after three probes in a row that find nothing new. Costs a probe."><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="10" cy="10" r="7.500"/><circle cx="10" cy="10" r="3"/><path d="M10 2.500V7M10 13v4.500M2.500 10H7M13 10h4.500"/></svg><span>Hint</span></button>
     <button id="giveBtn"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M5 18V2.500M5 3.500h10l-2.500 3.500L15 10.500H5"/></svg><span>Give up</span></button>
@@ -361,7 +379,7 @@ async function probe(title) {
   else { kind = "miss"; emoji = "🌊"; what = "Miss"; }
   G.dry = (kind === "hit" || kind === "splash") ? 0 : G.dry + 1;
   G.probes.push({ title: art.title, kind, emoji, what, cats: classify(art.cats) });
-  setMsg("<b>" + esc(art.title) + "</b>: " + what + ".");
+  showResult(kind, art.title, what);
   render();
 }
 
@@ -392,20 +410,29 @@ function finish(won) {
 }
 
 // ---------- rendering ----------
-function setMsg(html) { $("msg").innerHTML = html; }
+// "tall" keeps the space of a result free while the next one loads, so the list below does not jump
+function setMsg(html) { $("msg").innerHTML = html; $("msg").classList.toggle("tall", !!G && G.probes.length > 0); }
 const fmt = (n) => (n == null ? "" : n.toLocaleString() + " articles");
 // Outcome marks differ in shape as well as colour. Emoji are kept for the share text only.
-const ring = '<circle cx="8" cy="8" r="6.5"/>';
+// Result logos: burst = hit, droplet = splash, cross = miss. Shape and word carry the meaning, not colour alone.
 const SHAPES = {
-  hit: ring + '<circle cx="8" cy="8" r="4" fill="currentColor" stroke="none"/>',
-  splash: ring + '<path d="M2 8a6 6 0 0 0 12 0z" fill="currentColor" stroke="none"/>',
-  miss: '<circle cx="8" cy="8" r="6.5" stroke-dasharray="2.5 2.6"/>',
-  charted: ring + '<path d="M5 8.2l2.2 2.2L11 6"/>',
-  hint: ring + '<path d="M8 4.8v6.4M4.8 8h6.4"/>',
-  sunk: '<path d="M8 5v9.5M5 7h6M2 9.5c.4 3 3 5 6 5s5.600-2 6-5"/><circle cx="8" cy="3.200" r="1.800"/>',
-  quit: ring + '<path d="M4.8 8h6.4"/>',
+  hit: '<path class="solid" d="M12.0 3.0L13.6 8.0L18.4 5.6L16.0 10.4L21.0 12.0L16.0 13.6L18.4 18.4L13.6 16.0L12.0 21.0L10.4 16.0L5.6 18.4L8.0 13.6L3.0 12.0L8.0 10.4L5.6 5.6L10.4 8.0Z"/>',
+  splash: '<path class="solid" d="M12 4.500c3.200 4 5 6.600 5 9.200a5 5 0 0 1-10 0c0-2.600 1.800-5.200 5-9.200z"/>',
+  miss: '<path stroke-width="3" d="M7.800 7.800l8.400 8.400M16.200 7.800l-8.400 8.400"/>',
+  charted: '<path stroke-width="2.600" d="M7 12.500l3.400 3.400L17 9"/>',
+  hint: '<path stroke-width="2.600" d="M12 6.800v10.400M6.800 12h10.400"/>',
+  sunk: '<path stroke-width="2" d="M12 9.500V19M8.800 11.500h6.400M6 14.500c.4 2.800 2.800 4.500 6 4.500s5.600-1.700 6-4.500"/><circle stroke-width="1.800" cx="12" cy="7.200" r="2.200"/>',
+  quit: '<path stroke-width="2.600" d="M7 12h10"/>',
 };
-const mark = (k) => `<svg class="mark ${k}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${SHAPES[k]}</svg>`;
+const mark = (k) => k === "blank"
+  ? '<svg class="mark blank" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.500" fill="none" stroke="currentColor" stroke-width="1.600" stroke-dasharray="3.600 3"/></svg>'
+  : `<svg class="mark ${k}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="currentColor"/><g class="cut">${SHAPES[k]}</g></svg>`;
+// The big result shown under the search field after each probe
+const WORDS = { hit: "Hit", splash: "Splash", miss: "Miss", charted: "Nothing new" };
+function showResult(kind, title, what) {
+  const detail = { miss: "shares nothing", charted: "adds no categories" }[kind] || what;
+  setMsg(`<div class="result ${kind}">${mark(kind)}<div><div class="word">${WORDS[kind]}</div><div class="detail"><b>${esc(title)}</b> ${esc(detail)}</div></div></div>`);
+}
 function catList(p, open) {
   if (!p.cats) return "";
   const n = (st) => p.cats.filter((c) => c.st === st).length;
@@ -431,16 +458,16 @@ const THEMES = [
 function themeOf(name) { for (const [label, re] of THEMES) if (re.test(name)) return label; return "Other"; }
 const openThemes = new Set();   // which theme groups the player has opened
 function renderMissed() {
-  const seen = new Map();   // category -> how many probes had it
-  for (const p of G.probes) for (const c of p.cats || []) if (c.st === "miss") seen.set(c.name, (seen.get(c.name) || 0) + 1);
+  const seen = new Map();   // category -> titles of the probes that had it
+  for (const p of G.probes) for (const c of p.cats || []) if (c.st === "miss") seen.set(c.name, [...(seen.get(c.name) || []), p.title]);
   labelLog();
   const groups = {};
   for (const name of [...seen.keys()].sort((a, b) => a.localeCompare(b))) (groups[themeOf(name)] = groups[themeOf(name)] || []).push(name);
-  let html = seen.size ? '<div class="note">Categories your probes had that the answer does not. Duplicates removed.</div>' : '<div class="note">No missed categories yet.</div>';
+  let html = seen.size ? '<div class="note">Categories the answer does not have, with the probe each came from.</div>' : '<div class="note">No missed categories yet.</div>';
   for (const label of [...THEMES.map((t) => t[0]), "Other"]) {
     if (!groups[label]) continue;
-    html += '<details data-theme="' + label + '"' + (openThemes.has(label) ? " open" : "") + "><summary>" + label + " (" + groups[label].length + ')</summary><div class="chips">' +
-      groups[label].map((n) => '<span class="chip">' + esc(n) + (seen.get(n) > 1 ? " ×" + seen.get(n) : "") + "</span>").join("") + "</div></details>";
+    html += '<details data-theme="' + label + '"' + (openThemes.has(label) ? " open" : "") + "><summary>" + label + " (" + groups[label].length + ')</summary><ul class="ruled">' +
+      groups[label].map((n) => "<li>" + esc(n) + "<small>from " + seen.get(n).map(esc).join(", ") + "</small></li>").join("") + "</ul></details>";
   }
   $("missBox").innerHTML = html;
 }
@@ -452,11 +479,11 @@ function render() {
   for (const c of found) h += `<div class="cat hit${c.fresh ? " new" : ""}"><span class="tag">${mark("hit")}</span><span class="name">${esc(c.name)}${newTag(c)}</span><span class="size">${fmt(c.size)}</span></div>`;
   for (const c of masked) h += `<div class="cat splash${c.fresh ? " new" : ""}"><span class="tag">${mark("splash")}</span><span class="name">${esc(maskOf(c))}${newTag(c)}</span><span class="size">${fmt(c.size)}</span></div>`;
   if ($("optBlanks").checked && !G.over)
-    for (const c of blank.slice().sort((a, b) => (a.size || 0) - (b.size || 0))) h += `<div class="cat blank"><span class="tag">${mark("miss")}</span><span class="name">hidden</span><span class="size">${fmt(c.size)}</span></div>`;
+    for (const c of blank.slice().sort((a, b) => (a.size || 0) - (b.size || 0))) h += `<div class="cat blank"><span class="tag">${mark("blank")}</span><span class="name">hidden</span><span class="size">${fmt(c.size)}</span></div>`;
   $("board").innerHTML = h;
   const left = masked.length + blank.length;
   $("boardHead").textContent = G.over ? "All categories" : "Categories found" + ($("optCount").checked || $("optBlanks").checked ? " (" + left + " still hidden)" : "");
-  $("log").innerHTML = G.probes.length ? G.probes.map((p, i) => `<div class="probe"><span class="n">${i + 1}</span><span class="icon">${mark(p.kind)}</span><span class="body"><b>${esc(p.title)}</b> <span class="what">${esc(p.what)}</span>${catList(p, i === G.probes.length - 1)}</span></div>`).join("")
+  $("log").innerHTML = G.probes.length ? G.probes.map((p, i) => `<div class="probe"><span class="n">${i + 1}</span><span class="icon">${mark(p.kind)}</span><span class="body"><b>${esc(p.title)}</b> <span class="what ${p.kind}">${esc(p.what)}</span>${catList(p, i === G.probes.length - 1)}</span></div>`).join("")
     : '<div class="empty">No probes yet. Guess any Wikipedia article.</div>';
   $("hintBtn").disabled = G.over || G.dry < 3;
   $("giveBtn").disabled = G.over;
