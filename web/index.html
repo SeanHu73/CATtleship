@@ -179,7 +179,6 @@
 <script src="leak.js"></script>
 <script>
 const LEVELS = { E: "Easy", M: "Medium", T: "Tricky", H: "Hard", V: "Very hard" };   // from the word list's score
-const EPOCH = Date.UTC(2026, 11, 14);
 
 // ---------- slot words for the splash rule ----------
 const PLACES = `American|British|English|Scottish|Welsh|Irish|French|German|Italian|Spanish|Portuguese|Dutch|Belgian|Swiss|Austrian|Swedish|Norwegian|Danish|Finnish|Icelandic|Russian|Soviet|Ukrainian|Polish|Czech|Slovak|Hungarian|Romanian|Bulgarian|Greek|Turkish|Serbian|Croatian|Canadian|Mexican|Brazilian|Argentine|Chilean|Colombian|Peruvian|Cuban|Venezuelan|Australian|New Zealand|Chinese|Japanese|Korean|South Korean|North Korean|Indian|Pakistani|Bangladeshi|Sri Lankan|Iranian|Persian|Iraqi|Israeli|Egyptian|South African|Nigerian|Kenyan|Ethiopian|Moroccan|Algerian|Indonesian|Filipino|Vietnamese|Thai|Malaysian|Jamaican|Lebanese|Syrian|Afghan|Roman|European|Asian|African|
@@ -526,18 +525,21 @@ function renderArchive() {
 readArchive(); renderArchive();
 
 // ---------- controls ----------
-function daily() { const n = Math.max(0, Math.floor((Date.now() - EPOCH) / 864e5)); newGame(n, "#" + (n + 1)); }
-$("randBtn").onclick = () => {
+const isArchived = (n) => archive.some((a) => a.title === BANK[n % BANK.length].slice(1));
+// Start a random puzzle that is not in the archive. Archived ones come back only after a reset.
+function newRandom() {
+  readArchive(); renderArchive();   // include anything finished in another tab
   const done = new Set(archive.map((a) => a.title)), pool = [];
   BANK.forEach((b, i) => { if (!done.has(b.slice(1)) && !(G && G.n === i)) pool.push(i); });
-  if (!pool.length) return setMsg("You've played every puzzle. Reset the archive to play them again.");
+  if (!pool.length) { setOver(true); return setMsg("You've played every puzzle. Reset the archive to play them again."); }
   const n = pool[Math.floor(Math.random() * pool.length)];
-  newGame(n, "practice #" + (n + 1));
-};
+  newGame(n, "#" + (n + 1));
+}
+$("randBtn").onclick = newRandom;
 $("archBtn").onclick = () => { $("archBox").hidden = !$("archBox").hidden; };
 $("hintBtn").onclick = hint;
 $("giveBtn").onclick = () => { if (G && !G.over && confirm("Give up and see the answer?")) finish(false); };
-$("optStart").onchange = () => { if (G) newGame(G.n, G.label); };
+$("optStart").onchange = () => { if (G && !G.over) newGame(G.n, G.label); };   // once a puzzle is over, applies from the next one
 const labelLog = () => { $("logLabel").textContent = $("logBox").hidden ? "Log" + (G && G.probes.length ? " (" + G.probes.length + ")" : "") : "Hide log"; };
 function showLog(open) { $("logBox").hidden = !open; document.body.classList.toggle("log-open", open); $("missBtn").setAttribute("aria-expanded", open); labelLog(); }
 $("missBtn").onclick = () => showLog($("logBox").hidden);
@@ -547,7 +549,7 @@ function setOver(over) { document.body.classList.toggle("over", over);  $("q").p
 $("missBox").addEventListener("toggle", (e) => { const t = e.target.dataset && e.target.dataset.theme; if (t) e.target.open ? openThemes.add(t) : openThemes.delete(t); }, true);
 $("optBlanks").onchange = render; $("optCount").onchange = render;
 const qn = new URLSearchParams(location.search).get("n");
-if (qn && +qn >= 1) newGame(+qn - 1, "practice #" + (+qn)); else daily();
+if (Number.isInteger(+qn) && +qn >= 1 && !isArchived(+qn - 1)) newGame(+qn - 1, "#" + (+qn)); else newRandom();
 </script>
 </body>
 </html>
