@@ -3,125 +3,176 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CATtleship (prototype)</title>
+<title>Cattleship (prototype)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Stardos+Stencil&display=swap">
 <style>
-  :root { --bg:#0b1d33; --panel:#12294a; --line:#25456f; --text:#e8f0fa; --dim:#8fa6c4;
-          --hit:#f2c14e; --splash:#5cc8ff; --miss:#5d7594; --sunk:#ff6b5c; }
+  /* Style guide: Deep hull, hairlines instead of boxes, stencil for titles only. */
+  :root { color-scheme:dark; --bg:#2a3443; --panel:#222b38; --line:#4a5668; --text:#eef0f2; --dim:#aab3c0;
+          --hit:#a9d3bd; --splash:#e3c99a; --miss:#aab3c0; --sand:#e3c99a;
+          --body:"Jost", system-ui, "Segoe UI", sans-serif; --stencil:"Stardos Stencil", Georgia, serif; }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui, "Segoe UI", sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 80px; }
-  header { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
-  h1 { margin:0; font-size:30px; letter-spacing:.5px; }
-  h1 span { color:var(--hit); }
-  .logo { font-size:22px; }
-  .sub { color:var(--dim); font-size:14px; margin-left:auto; }
-  h2 { font-size:13px; text-transform:uppercase; letter-spacing:1.2px; color:var(--dim); margin:26px 0 8px; }
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
-  .cat { display:flex; gap:8px; align-items:baseline; padding:5px 0; border-bottom:1px dashed var(--line); }
-  .cat:last-child { border-bottom:0; }
-  .cat .tag { flex:none; width:22px; text-align:center; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font:300 17px/1.5 var(--body); }
+  main { max-width:680px; margin:0 auto; padding:36px 20px 96px; }
+  b { font-weight:500; }
+  header { text-align:center; margin-bottom:28px; }
+  h1 { margin:0; font:400 clamp(36px, 10.5vw, 60px)/1.15 var(--stencil); letter-spacing:.06em; }
+  h1 span { color:var(--sand); }
+  .sub { display:block; min-height:20px; color:var(--dim); font-size:13px; letter-spacing:.2em; text-transform:uppercase; }
+  h2 { font:400 20px/1.3 var(--stencil); letter-spacing:.12em; text-transform:uppercase; margin:34px 0 4px; }
+  .mark { display:block; flex:none; width:16px; height:16px; }
+  .cat, .probe { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .cat { align-items:baseline; }
+  .cat .tag { flex:none; align-self:flex-start; padding-top:5px; }
+  .cat .name { min-width:0; overflow-wrap:anywhere; }
+  .hit { color:var(--hit); } .splash { color:var(--splash); } .miss { color:var(--miss); }
   .cat.hit .name { color:var(--hit); }
-  .cat.splash .name { color:var(--splash); font-family: ui-monospace, Consolas, monospace; }
+  .cat.splash .name { color:var(--splash); }
   .cat.blank .name { color:var(--miss); }
-  .cat.new { animation: flash 1.2s ease-out; }
-  @keyframes flash { from { background:rgba(255,255,255,.18); } to { background:transparent; } }
-  .size { color:var(--dim); font-size:12px; margin-left:auto; white-space:nowrap; }
-  .guess { position:relative; margin-top:18px; }
-  input[type=text] { width:100%; padding:12px 14px; font-size:17px; border-radius:10px; border:2px solid var(--line);
-          background:#0a1728; color:var(--text); outline:none; }
-  input[type=text]:focus { border-color:var(--splash); }
-  .drop { position:absolute; left:0; right:0; top:100%; z-index:5; background:#0a1728; border:1px solid var(--line);
-          border-radius:10px; margin-top:4px; max-height:320px; overflow:auto; }
+  .cat.new { animation: reveal 1.2s ease-out; }
+  @keyframes reveal { from { opacity:0; } }
+  .size { color:var(--dim); font-size:14px; margin-left:auto; white-space:nowrap; }
+  .guess { position:relative; }
+  input[type=text] { width:100%; padding:10px 0; font:300 20px var(--body); border:0; border-bottom:1px solid var(--text);
+          border-radius:0; background:none; color:var(--text); outline:none; }
+  input[type=text]::placeholder { color:var(--dim); opacity:1; }
+  input[type=text]:focus { border-color:var(--sand); box-shadow:0 1px 0 var(--sand); }
+  .drop { position:absolute; left:0; right:0; top:100%; z-index:5; background:var(--panel); border:1px solid var(--line); border-top:0; max-height:320px; overflow:auto; }
   .drop:empty { display:none; }
-  .drop .head { padding:8px 12px; color:var(--dim); font-size:13px; border-bottom:1px solid var(--line); }
-  .opt { padding:8px 12px; cursor:pointer; }
+  .drop .head { padding:10px 14px; color:var(--dim); font-size:14px; border-bottom:1px solid var(--line); }
+  .opt { padding:9px 14px; cursor:pointer; }
   .opt.sel, .opt:hover { background:var(--line); }
   .opt small { color:var(--dim); display:block; }
   .opt .via { color:var(--dim); }
-  .msg { min-height:24px; margin:10px 2px 0; color:var(--dim); }
+  .opt.sel .via, .opt:hover .via { color:var(--text); }
+  .msg { min-height:26px; margin:12px 0 0; color:var(--dim); }
   .msg b { color:var(--text); }
-  .probe { display:flex; gap:10px; padding:6px 0; border-bottom:1px dashed var(--line); }
-  .probe:last-child { border-bottom:0; }
-  .probe .n { color:var(--dim); width:22px; text-align:right; flex:none; }
-  .probe .what { color:var(--dim); font-size:14px; }
+  .probe .n { color:var(--dim); width:20px; flex:none; }
+  .probe .icon { padding-top:5px; }
+  .probe .what { color:var(--dim); font-size:15px; }
   .probe .body { flex:1; min-width:0; }
-  .probe details { margin-top:4px; font-size:13px; color:var(--dim); }
-  .probe summary { cursor:pointer; }
-  .chips { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0 4px; }
-  .chip { border:1px solid var(--line); border-radius:6px; padding:2px 7px; color:var(--miss); }
-  .chip.hit { color:var(--hit); border-color:var(--hit); }
-  .chip.splash { color:var(--splash); border-color:var(--splash); }
-  .fab { position:fixed; right:16px; bottom:16px; z-index:20; background:var(--splash); color:#04233a; font-weight:600; box-shadow:0 4px 14px rgba(0,0,0,.5); }
-  .level { position:fixed; left:16px; bottom:16px; z-index:20; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:7px 12px; font-size:14px; box-shadow:0 4px 14px rgba(0,0,0,.5); }
-  .level[hidden] { display:none; }
-  .drawer { position:fixed; right:16px; bottom:62px; z-index:20; width:min(460px, calc(100vw - 32px)); max-height:72vh; overflow:auto;
-            background:var(--panel); border:1px solid var(--splash); border-radius:10px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,.6); font-size:13px; }
-  .drawer[hidden] { display:none; }
-  .drawer h3 { margin:12px 0 2px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--dim); }
-  .drawer h3:first-of-type { margin-top:4px; }
-  .drawer .note { color:var(--dim); margin-bottom:6px; }
-  .drawer details { margin:0; border-top:1px dashed var(--line); padding:6px 0; }
-  .drawer summary { cursor:pointer; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--text); }
-  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center; }
-  button { background:var(--line); color:var(--text); border:0; border-radius:8px; padding:8px 12px; font-size:14px; cursor:pointer; }
-  button:hover { filter:brightness(1.2); }
-  button.primary { background:var(--hit); color:#1b1300; font-weight:600; }
-  button:disabled { opacity:.4; cursor:default; }
-  .win { border-color:var(--sunk); text-align:center; margin-top:18px; }
-  .win .big { font-size:22px; margin:4px 0; }
-  .grid { font-size:24px; letter-spacing:2px; margin:8px 0; word-break:break-all; }
-  a { color:var(--splash); }
-  details { margin-top:30px; color:var(--dim); font-size:14px; }
-  details label { display:block; margin:6px 0; }
-  .empty { color:var(--dim); font-style:italic; }
+  .probe details { margin-top:4px; font-size:14px; color:var(--dim); }
+  summary { cursor:pointer; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px; }
+  .chip { display:inline-flex; gap:7px; align-items:center; border:1px solid var(--line); padding:2px 9px; color:var(--miss); overflow-wrap:anywhere; }
+  .chip .mark { width:12px; height:12px; }
+  .chip.hit { color:var(--hit); } .chip.splash { color:var(--splash); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:22px; align-items:center; }
+  button { font:400 13px var(--body); letter-spacing:.12em; text-transform:uppercase; padding:11px 15px; background:none; color:var(--text);
+          border:1px solid var(--line); border-radius:0; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--text); }
+  button.primary { background:var(--text); border-color:var(--text); color:var(--bg); }
+  button:disabled { opacity:.45; cursor:default; }
+  button:focus-visible, summary:focus-visible, select:focus-visible, a:focus-visible { outline:2px solid var(--sand); outline-offset:3px; }
+  select { font:400 15px var(--body); background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:0; padding:6px 8px; }
+  input[type=checkbox] { accent-color:var(--sand); }
+  .acts { display:flex; gap:30px; margin-top:12px; }
+  .acts button, .logbtn { display:inline-flex; flex-direction:column; align-items:center; gap:6px; border:0; padding:6px 4px; font-size:12px; white-space:nowrap; }
+  .acts button:hover:not(:disabled), .logbtn:hover { color:var(--sand); }
+  .ic { display:block; width:28px; height:28px; }
+  #after .acts { justify-content:center; gap:44px; margin-top:20px; }
+  .level { color:var(--dim); font-size:15px; margin-top:14px; }
+  main { padding-bottom:104px; }
+  body.over .msg:empty { display:none; }
+  .logbtn { position:fixed; right:14px; bottom:12px; z-index:21; min-width:76px; background:var(--panel); padding:8px 10px; }
+  /* the thick bottom border keeps a clear strip for the Log button */
+  .drawer { position:fixed; left:0; right:0; bottom:0; z-index:20; height:66vh; overflow:auto; background:var(--panel);
+            border-top:1px solid var(--line); border-bottom:80px solid var(--panel); padding:20px; font-size:15px; }
+  .drawer h2 { margin:0; }
+  .drawer h3 { font:400 13px var(--body); letter-spacing:.18em; text-transform:uppercase; color:var(--dim); margin:22px 0 4px; }
+  .drawer .note { color:var(--dim); margin:6px 0 8px; }
+  .drawer #missBox details { margin:0; border-top:1px solid var(--line); padding:8px 0; font-size:15px; }
+  @media (max-width:1079px) { body.log-open main { padding-bottom:68vh; } }
+  /* PC: the game fills the width left of the docked log */
+  @media (min-width:1080px) {
+    :root { --log:clamp(360px, 30vw, 560px); --gut:clamp(40px, 4.500vw, 96px); }
+    body { font-size:clamp(18px, 1.350vw, 23px); }
+    body.log-open { padding-right:var(--log); }
+    main { max-width:none; min-height:100vh; padding:clamp(28px, 4.500vh, 56px) var(--gut) 40px; display:flex; flex-direction:column; }
+    header { margin-bottom:clamp(24px, 4.500vh, 52px); }
+    h1 { font-size:clamp(64px, 6.600vw, 124px); }
+    .top { display:grid; grid-template-columns:1fr auto; column-gap:clamp(32px, 4vw, 72px); align-items:end; }
+    .top .acts { grid-column:2; grid-row:1; margin:0; }
+    .top .msg { grid-column:1 / -1; }
+    input[type=text] { font-size:clamp(24px, 1.900vw, 32px); padding:12px 0; }
+    h2 { font-size:clamp(22px, 1.750vw, 30px); margin-top:clamp(22px, 3.500vh, 40px); }
+    .cat { padding:clamp(11px, 1.600vh, 18px) 0; gap:16px; }
+    .mark { width:20px; height:20px; }
+    .size { font-size:.85em; }
+    .acts button, .logbtn { font-size:13px; }
+    .ic { width:34px; height:34px; }
+    .foot { margin-top:auto; padding-top:36px; display:flex; justify-content:space-between; align-items:flex-start; gap:32px; }
+    .foot details { margin:0; max-width:75ch; }
+    .foot .level { margin:0; white-space:nowrap; }
+    body:not(.log-open) .foot { padding-right:80px; }
+    .drawer { left:auto; top:0; width:var(--log); height:auto; border-top:0; border-left:1px solid var(--line); border-bottom-width:88px; padding:clamp(28px, 4.500vh, 56px) 28px 20px; font-size:clamp(16px, 1.150vw, 19px); }
+    .drawer .probe .what, .drawer .probe details, .drawer .chip, .drawer #missBox details { font-size:.92em; }
+    body:not(.log-open) .logbtn { background:none; }
+    .logbtn { right:20px; }
+  }
+  .win { text-align:center; margin-top:24px; padding:24px 16px; background:var(--panel); border:1px solid var(--line); }
+  .win .big { font:400 26px/1.3 var(--stencil); letter-spacing:.06em; text-transform:uppercase; margin-bottom:4px; }
+  .grid { font-size:22px; letter-spacing:2px; margin:12px 0; word-break:break-all; }
+  a { color:var(--sand); text-underline-offset:3px; }
+  details { margin-top:34px; color:var(--dim); font-size:15px; }
+  details label { display:block; margin:8px 0; }
+  .empty { color:var(--dim); padding:10px 0; }
+  @media (prefers-reduced-motion: reduce) { .cat.new { animation:none; } }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <span class="logo">🐄🐄🐄🚢</span>
-    <h1><span>CAT</span>tleship</h1>
-    <span class="sub" id="puzzleLabel"></span>
+    <h1 aria-label="Cattleship"><span>CAT</span>TLESHIP</h1>
   </header>
 
+  <div class="top">
   <div class="guess">
     <input type="text" id="q" placeholder="Loading puzzle…" autocomplete="off" disabled>
     <div class="drop" id="drop"></div>
   </div>
   <div class="msg" id="msg"></div>
+  <div class="acts" id="acts">
+    <button id="hintBtn" disabled title="Unlocks after three probes in a row that find nothing new. Costs a probe."><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="10" cy="10" r="7.500"/><circle cx="10" cy="10" r="3"/><path d="M10 2.500V7M10 13v4.500M2.500 10H7M13 10h4.500"/></svg><span>Hint</span></button>
+    <button id="giveBtn"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M5 18V2.500M5 3.500h10l-2.500 3.500L15 10.500H5"/></svg><span>Give up</span></button>
+  </div>
+  </div>
   <div id="winBox"></div>
+  <div id="after" hidden>
+    <div class="acts">
+      <button id="randBtn"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2.500 6H6l7 8h4M2.500 14H6l7-8h4M15 3.500L17.500 6 15 8.500M15 11.500l2.500 2.500-2.500 2.500"/></svg><span>Random puzzle</span></button>
+      <button id="archBtn"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M3 4h14v4H3zM4.500 8v9h11V8M8 11h4"/></svg><span id="archLabel">Archive</span></button>
+    </div>
+    <div class="panel" id="archBox" hidden></div>
+  </div>
 
   <h2 id="boardHead">Categories found</h2>
   <div class="panel" id="board"></div>
 
-  <h2>Probes</h2>
-  <div class="panel" id="log"><div class="empty">No probes yet. Guess any Wikipedia article.</div></div>
-
-  <div class="row">
-    <button id="hintBtn" disabled>💡 Hint (costs a probe)</button>
-    <button id="giveBtn">🏳️ Give up</button>
-    <button id="randBtn">Random puzzle</button>
-    <button id="dailyBtn">Today's puzzle</button>
-    <button id="archBtn">📦 Archive (0)</button>
-  </div>
-  <div class="panel" id="archBox" style="margin-top:12px" hidden></div>
-
+  <div class="foot">
   <details>
     <summary>How to play / playtest options</summary>
     <p>A hidden Wikipedia article belongs to a set of categories. One is shown. Guess any article:
-       every category it shares with the answer is a <b>hit</b> 🐄 and is revealed. A category that differs in exactly
-       one year, number, nationality or place is a <b>splash</b> 💦 and appears masked. No overlap is a <b>miss</b> 🌊.
-       A probe that only re-finds what you know is <b>already charted</b> 🧭. Guess the article itself to <b>sink</b> it ⚓.
+       every category it shares with the answer is a <b>hit</b> and is revealed. A category that differs in exactly
+       one year, number, nationality or place is a <b>splash</b> and appears masked. No overlap is a <b>miss</b>.
+       A probe that only re-finds what you know is <b>already charted</b>. Guess the article itself to <b>sink</b> it.
        A hint unlocks after three probes in a row that find nothing new.</p>
     <label>Starting category:
       <select id="optStart"><option value="random">random</option><option value="mid" selected>mid-sized (50–500 members)</option></select></label>
     <label><input type="checkbox" id="optBlanks"> Show hidden categories as sized blanks</label>
     <label><input type="checkbox" id="optCount"> Show how many categories are still hidden</label>
   </details>
+  <div class="level" id="levelBox" hidden></div>
+  </div>
 </main>
-<div class="level" id="levelBox" hidden></div>
-<button class="fab" id="missBtn">🌊 Missed categories (0)</button>
-<div class="drawer" id="missBox" hidden></div>
+<button class="logbtn" id="missBtn" aria-expanded="false" aria-controls="logBox"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M4 3h12v14H4zM7 7h6M7 10h6M7 13h4"/></svg><span id="logLabel">Log</span></button>
+<aside class="drawer" id="logBox" aria-label="Log" hidden>
+  <h2>Log</h2>
+  <h3>Your probes</h3>
+  <div id="log"><div class="empty">No probes yet.</div></div>
+  <h3>Ruled out</h3>
+  <div id="missBox"></div>
+</aside>
 
 <script src="answers.js"></script>
 <script src="leak.js"></script>
@@ -204,9 +255,9 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">"
 async function newGame(n, label) {
   const seq = ++loadSeq;
   G = null; $("q").disabled = true; $("q").value = ""; $("q").placeholder = "Loading puzzle…";
-  $("winBox").innerHTML = ""; $("drop").innerHTML = ""; $("board").innerHTML = ""; setMsg("");
+  setOver(false); $("winBox").innerHTML = ""; $("drop").innerHTML = ""; $("board").innerHTML = ""; setMsg("");
   $("log").innerHTML = '<div class="empty">No probes yet. Guess any Wikipedia article.</div>';
-  $("puzzleLabel").textContent = label; $("levelBox").hidden = true;
+  $("levelBox").hidden = true;
   try {
     const answer = BANK[n % BANK.length].slice(1);
     const art = await fetchArticle(answer);
@@ -225,7 +276,7 @@ async function newGame(n, label) {
     $("levelBox").textContent = "Difficulty: " + LEVELS[BANK[n % BANK.length][0]]; $("levelBox").hidden = false;
     $("q").disabled = false; $("q").placeholder = "Guess any Wikipedia article…"; $("q").focus();
     render();
-  } catch (e) { if (seq === loadSeq) setMsg("Could not load the puzzle: " + esc(e.message)); }
+  } catch (e) { if (seq === loadSeq) { setMsg("Could not load the puzzle: " + esc(e.message)); setOver(true); } }
 }
 
 function maskOf(c) {
@@ -306,7 +357,7 @@ async function probe(title) {
   else { kind = "miss"; emoji = "🌊"; what = "Miss"; }
   G.dry = (kind === "hit" || kind === "splash") ? 0 : G.dry + 1;
   G.probes.push({ title: art.title, kind, emoji, what, cats: classify(art.cats) });
-  setMsg(emoji + " <b>" + esc(art.title) + "</b>: " + what + ".");
+  setMsg("<b>" + esc(art.title) + "</b>: " + what + ".");
   render();
 }
 
@@ -317,19 +368,19 @@ function hint() {
   G.cats.forEach((c) => (c.fresh = false));
   hidden[0].revealed = true; hidden[0].fresh = true; G.dry = 0;
   G.probes.push({ title: "Hint", kind: "hint", emoji: "💡", what: "Revealed “" + hidden[0].name + "”" });
-  setMsg("💡 Hint used: one category revealed."); render();
+  setMsg("Hint used: one category revealed."); render();
 }
 
 function finish(won) {
-  G.over = true; $("q").disabled = true; $("drop").innerHTML = "";
+  G.over = true; setOver(true); $("q").disabled = true; $("drop").innerHTML = "";
   G.cats.forEach((c) => { c.fresh = false; c.revealed = true; });
   if (!won) G.probes.push({ title: "Gave up", kind: "quit", emoji: "🏳️", what: "" });
   const grid = G.probes.map((p) => p.emoji).join("");
   addToArchive(won);
   const count = G.probes.length - (won ? 0 : 1);
-  const share = "CATtleship " + G.label + "\n" + (won ? count + " probe" + (count === 1 ? "" : "s") : "Not sunk") + "\n" + grid;
+  const share = "Cattleship " + G.label + "\n" + (won ? count + " probe" + (count === 1 ? "" : "s") : "Not sunk") + "\n" + grid;
   const url = "https://en.wikipedia.org/wiki/" + encodeURIComponent(G.answer.title.replace(/ /g, "_"));
-  $("winBox").innerHTML = `<div class="panel win"><div class="big">${won ? "⚓ Sunk in " + count + " probe" + (count === 1 ? "" : "s") + "!" : "The answer was"}</div>
+  $("winBox").innerHTML = `<div class="panel win"><div class="big">${won ? "Sunk in " + count + " probe" + (count === 1 ? "" : "s") + "!" : "The answer was"}</div>
     <div><a href="${url}" target="_blank" rel="noopener">${esc(G.answer.title)}</a></div>
     <div class="grid">${grid}</div><button class="primary" id="shareBtn">Copy result</button></div>`;
   $("shareBtn").onclick = () => navigator.clipboard.writeText(share).then(() => ($("shareBtn").textContent = "Copied"), () => ($("shareBtn").textContent = "Copy failed"));
@@ -339,12 +390,23 @@ function finish(won) {
 // ---------- rendering ----------
 function setMsg(html) { $("msg").innerHTML = html; }
 const fmt = (n) => (n == null ? "" : n.toLocaleString() + " articles");
-const MARK = { hit: "🐄", splash: "💦", miss: "🌊" };
+// Outcome marks differ in shape as well as colour. Emoji are kept for the share text only.
+const ring = '<circle cx="8" cy="8" r="6.5"/>';
+const SHAPES = {
+  hit: ring + '<circle cx="8" cy="8" r="4" fill="currentColor" stroke="none"/>',
+  splash: ring + '<path d="M2 8a6 6 0 0 0 12 0z" fill="currentColor" stroke="none"/>',
+  miss: '<circle cx="8" cy="8" r="6.5" stroke-dasharray="2.5 2.6"/>',
+  charted: ring + '<path d="M5 8.2l2.2 2.2L11 6"/>',
+  hint: ring + '<path d="M8 4.8v6.4M4.8 8h6.4"/>',
+  sunk: '<path d="M8 5v9.5M5 7h6M2 9.5c.4 3 3 5 6 5s5.600-2 6-5"/><circle cx="8" cy="3.200" r="1.800"/>',
+  quit: ring + '<path d="M4.8 8h6.4"/>',
+};
+const mark = (k) => `<svg class="mark ${k}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${SHAPES[k]}</svg>`;
 function catList(p, open) {
   if (!p.cats) return "";
   const n = (st) => p.cats.filter((c) => c.st === st).length;
   return `<details${open ? " open" : ""}><summary>${p.cats.length} categories: ${n("hit")} hit, ${n("splash")} splash, ${n("miss")} missed (hits and splashes shown)</summary><div class="chips">` +
-    p.cats.filter((c) => c.st !== "miss").map((c) => `<span class="chip ${c.st}">${MARK[c.st]} ${esc(c.name)}</span>`).join("") + "</div></details>";
+    p.cats.filter((c) => c.st !== "miss").map((c) => `<span class="chip ${c.st}">${mark(c.st)}<span>${esc(c.name)}</span></span>`).join("") + "</div></details>";
 }
 // Themes for the missed-categories panel: first matching rule wins.
 const THEMES = [
@@ -367,8 +429,7 @@ const openThemes = new Set();   // which theme groups the player has opened
 function renderMissed() {
   const seen = new Map();   // category -> how many probes had it
   for (const p of G.probes) for (const c of p.cats || []) if (c.st === "miss") seen.set(c.name, (seen.get(c.name) || 0) + 1);
-  $("missBtn").textContent = "🌊 Missed categories (" + seen.size + ")";
-  if ($("missBox").hidden) return;
+  labelLog();
   const groups = {};
   for (const name of [...seen.keys()].sort((a, b) => a.localeCompare(b))) (groups[themeOf(name)] = groups[themeOf(name)] || []).push(name);
   let html = seen.size ? '<div class="note">Categories your probes had that the answer does not. Duplicates removed.</div>' : '<div class="note">No missed categories yet.</div>';
@@ -383,14 +444,14 @@ function render() {
   if (!G) return;
   const found = G.cats.filter((c) => c.revealed), masked = G.cats.filter((c) => !c.revealed && c.known), blank = G.cats.filter((c) => !c.revealed && !c.known);
   let h = "";
-  for (const c of found) h += `<div class="cat hit${c.fresh ? " new" : ""}"><span class="tag">🐄</span><span class="name">${esc(c.name)}</span><span class="size">${fmt(c.size)}</span></div>`;
-  for (const c of masked) h += `<div class="cat splash${c.fresh ? " new" : ""}"><span class="tag">💦</span><span class="name">${esc(maskOf(c))}</span><span class="size">${fmt(c.size)}</span></div>`;
+  for (const c of found) h += `<div class="cat hit${c.fresh ? " new" : ""}"><span class="tag">${mark("hit")}</span><span class="name">${esc(c.name)}</span><span class="size">${fmt(c.size)}</span></div>`;
+  for (const c of masked) h += `<div class="cat splash${c.fresh ? " new" : ""}"><span class="tag">${mark("splash")}</span><span class="name">${esc(maskOf(c))}</span><span class="size">${fmt(c.size)}</span></div>`;
   if ($("optBlanks").checked && !G.over)
-    for (const c of blank.slice().sort((a, b) => (a.size || 0) - (b.size || 0))) h += `<div class="cat blank"><span class="tag">☐</span><span class="name">hidden</span><span class="size">${fmt(c.size)}</span></div>`;
+    for (const c of blank.slice().sort((a, b) => (a.size || 0) - (b.size || 0))) h += `<div class="cat blank"><span class="tag">${mark("miss")}</span><span class="name">hidden</span><span class="size">${fmt(c.size)}</span></div>`;
   $("board").innerHTML = h;
   const left = masked.length + blank.length;
   $("boardHead").textContent = G.over ? "All categories" : "Categories found" + ($("optCount").checked || $("optBlanks").checked ? " (" + left + " still hidden)" : "");
-  $("log").innerHTML = G.probes.length ? G.probes.map((p, i) => `<div class="probe"><span class="n">${i + 1}</span><span>${p.emoji}</span><span class="body"><b>${esc(p.title)}</b> <span class="what">${esc(p.what)}</span>${catList(p, i === G.probes.length - 1)}</span></div>`).join("")
+  $("log").innerHTML = G.probes.length ? G.probes.map((p, i) => `<div class="probe"><span class="n">${i + 1}</span><span class="icon">${mark(p.kind)}</span><span class="body"><b>${esc(p.title)}</b> <span class="what">${esc(p.what)}</span>${catList(p, i === G.probes.length - 1)}</span></div>`).join("")
     : '<div class="empty">No probes yet. Guess any Wikipedia article.</div>';
   $("hintBtn").disabled = G.over || G.dry < 3;
   $("giveBtn").disabled = G.over;
@@ -435,7 +496,7 @@ function addToArchive(won) {
   saveArchive();
 }
 function renderArchive() {
-  $("archBtn").textContent = "📦 Archive (" + archive.length + ")";
+  $("archLabel").textContent = "Archive (" + archive.length + ")";
   $("archBox").innerHTML = (archive.length ? archive.map((a) => `<div class="cat"><a href="https://en.wikipedia.org/wiki/${encodeURIComponent(a.title.replace(/ /g, "_"))}" target="_blank" rel="noopener">${esc(a.title)}</a><span class="size">${esc(a.result)} · ${esc(a.date)}</span></div>`).join("")
     : '<div class="empty">No finished puzzles yet. Random puzzles skip anything listed here.</div>') +
     `<div class="row"><button id="archReset"${archive.length ? "" : " disabled"}>Reset archive</button></div>`;
@@ -445,7 +506,6 @@ readArchive(); renderArchive();
 
 // ---------- controls ----------
 function daily() { const n = Math.max(0, Math.floor((Date.now() - EPOCH) / 864e5)); newGame(n, "#" + (n + 1)); }
-$("dailyBtn").onclick = daily;
 $("randBtn").onclick = () => {
   const done = new Set(archive.map((a) => a.title)), pool = [];
   BANK.forEach((b, i) => { if (!done.has(b.slice(1)) && !(G && G.n === i)) pool.push(i); });
@@ -457,7 +517,12 @@ $("archBtn").onclick = () => { $("archBox").hidden = !$("archBox").hidden; };
 $("hintBtn").onclick = hint;
 $("giveBtn").onclick = () => { if (G && !G.over && confirm("Give up and see the answer?")) finish(false); };
 $("optStart").onchange = () => { if (G) newGame(G.n, G.label); };
-$("missBtn").onclick = () => { $("missBox").hidden = !$("missBox").hidden; if (G) renderMissed(); };
+const labelLog = () => { $("logLabel").textContent = $("logBox").hidden ? "Log" + (G && G.probes.length ? " (" + G.probes.length + ")" : "") : "Hide log"; };
+function showLog(open) { $("logBox").hidden = !open; document.body.classList.toggle("log-open", open); $("missBtn").setAttribute("aria-expanded", open); labelLog(); }
+$("missBtn").onclick = () => showLog($("logBox").hidden);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("logBox").hidden && !$("drop").innerHTML) showLog(false); });
+const wide = matchMedia("(min-width:1080px)"); showLog(wide.matches); wide.addEventListener("change", (e) => showLog(e.matches));   // open from the start where there is room beside the game
+function setOver(over) { document.body.classList.toggle("over", over);  $("q").parentElement.hidden = over; $("after").hidden = !over; $("hintBtn").hidden = $("giveBtn").hidden = over; if (!over) $("archBox").hidden = true; }
 $("missBox").addEventListener("toggle", (e) => { const t = e.target.dataset && e.target.dataset.theme; if (t) e.target.open ? openThemes.add(t) : openThemes.delete(t); }, true);
 $("optBlanks").onchange = render; $("optCount").onchange = render;
 const qn = new URLSearchParams(location.search).get("n");
