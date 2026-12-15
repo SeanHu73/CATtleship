@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CATtleship (prototype)</title>
+<style>
+  :root { --bg:#0b1d33; --panel:#12294a; --line:#25456f; --text:#e8f0fa; --dim:#8fa6c4;
+          --hit:#f2c14e; --splash:#5cc8ff; --miss:#5d7594; --sunk:#ff6b5c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 80px; }
+  header { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  h1 { margin:0; font-size:30px; letter-spacing:.5px; }
+  h1 span { color:var(--hit); }
+  .logo { font-size:22px; }
+  .sub { color:var(--dim); font-size:14px; margin-left:auto; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:1.2px; color:var(--dim); margin:26px 0 8px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .cat { display:flex; gap:8px; align-items:baseline; padding:5px 0; border-bottom:1px dashed var(--line); }
+  .cat:last-child { border-bottom:0; }
+  .cat .tag { flex:none; width:22px; text-align:center; }
+  .cat.hit .name { color:var(--hit); }
+  .cat.splash .name { color:var(--splash); font-family: ui-monospace, Consolas, monospace; }
+  .cat.blank .name { color:var(--miss); }
+  .cat.new { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { background:rgba(255,255,255,.18); } to { background:transparent; } }
+  .size { color:var(--dim); font-size:12px; margin-left:auto; white-space:nowrap; }
+  .guess { position:relative; margin-top:18px; }
+  input[type=text] { width:100%; padding:12px 14px; font-size:17px; border-radius:10px; border:2px solid var(--line);
+          background:#0a1728; color:var(--text); outline:none; }
+  input[type=text]:focus { border-color:var(--splash); }
+  .drop { position:absolute; left:0; right:0; top:100%; z-index:5; background:#0a1728; border:1px solid var(--line);
+          border-radius:10px; margin-top:4px; max-height:320px; overflow:auto; }
+  .drop:empty { display:none; }
+  .drop .head { padding:8px 12px; color:var(--dim); font-size:13px; border-bottom:1px solid var(--line); }
+  .opt { padding:8px 12px; cursor:pointer; }
+  .opt.sel, .opt:hover { background:var(--line); }
+  .opt small { color:var(--dim); display:block; }
+  .opt .via { color:var(--dim); }
+  .msg { min-height:24px; margin:10px 2px 0; color:var(--dim); }
+  .msg b { color:var(--text); }
+  .probe { display:flex; gap:10px; padding:6px 0; border-bottom:1px dashed var(--line); }
+  .probe:last-child { border-bottom:0; }
+  .probe .n { color:var(--dim); width:22px; text-align:right; flex:none; }
+  .probe .what { color:var(--dim); font-size:14px; }
+  .probe .body { flex:1; min-width:0; }
+  .probe details { margin-top:4px; font-size:13px; color:var(--dim); }
+  .probe summary { cursor:pointer; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0 4px; }
+  .chip { border:1px solid var(--line); border-radius:6px; padding:2px 7px; color:var(--miss); }
+  .chip.hit { color:var(--hit); border-color:var(--hit); }
+  .chip.splash { color:var(--splash); border-color:var(--splash); }
+  .fab { position:fixed; right:16px; bottom:16px; z-index:20; background:var(--splash); color:#04233a; font-weight:600; box-shadow:0 4px 14px rgba(0,0,0,.5); }
+  .drawer { position:fixed; right:16px; bottom:62px; z-index:20; width:min(460px, calc(100vw - 32px)); max-height:72vh; overflow:auto;
+            background:var(--panel); border:1px solid var(--splash); border-radius:10px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,.6); font-size:13px; }
+  .drawer[hidden] { display:none; }
+  .drawer h3 { margin:12px 0 2px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--dim); }
+  .drawer h3:first-of-type { margin-top:4px; }
+  .drawer .note { color:var(--dim); margin-bottom:6px; }
+  .drawer details { margin:0; border-top:1px dashed var(--line); padding:6px 0; }
+  .drawer summary { cursor:pointer; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--text); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center; }
+  button { background:var(--line); color:var(--text); border:0; border-radius:8px; padding:8px 12px; font-size:14px; cursor:pointer; }
+  button:hover { filter:brightness(1.2); }
+  button.primary { background:var(--hit); color:#1b1300; font-weight:600; }
+  button:disabled { opacity:.4; cursor:default; }
+  .win { border-color:var(--sunk); text-align:center; margin-top:18px; }
+  .win .big { font-size:22px; margin:4px 0; }
+  .grid { font-size:24px; letter-spacing:2px; margin:8px 0; word-break:break-all; }
+  a { color:var(--splash); }
+  details { margin-top:30px; color:var(--dim); font-size:14px; }
+  details label { display:block; margin:6px 0; }
+  .empty { color:var(--dim); font-style:italic; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="logo">🐄🐄🐄🚢</span>
+    <h1><span>CAT</span>tleship</h1>
+    <span class="sub" id="puzzleLabel"></span>
+  </header>
+
+  <div class="guess">
+    <input type="text" id="q" placeholder="Loading puzzle…" autocomplete="off" disabled>
+    <div class="drop" id="drop"></div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div id="winBox"></div>
+
+  <h2 id="boardHead">Categories found</h2>
+  <div class="panel" id="board"></div>
+
+  <h2>Probes</h2>
+  <div class="panel" id="log"><div class="empty">No probes yet. Guess any Wikipedia article.</div></div>
+
+  <div class="row">
+    <button id="hintBtn" disabled>💡 Hint (costs a probe)</button>
+    <button id="giveBtn">🏳️ Give up</button>
+    <button id="randBtn">Random puzzle</button>
+    <button id="dailyBtn">Today's puzzle</button>
+  </div>
+
+  <details>
+    <summary>How to play / playtest options</summary>
+    <p>A hidden Wikipedia article belongs to a set of categories. One is shown. Guess any article:
+       every category it shares with the answer is a <b>hit</b> 🐄 and is revealed. A category that differs in exactly
+       one year, number, nationality or place is a <b>splash</b> 💦 and appears masked. No overlap is a <b>miss</b> 🌊.
+       A probe that only re-finds what you know is <b>already charted</b> 🧭. Guess the article itself to <b>sink</b> it ⚓.
+       A hint unlocks after three probes in a row that find nothing new.</p>
+    <label>Starting category:
+      <select id="optStart"><option value="random">random</option><option value="mid" selected>mid-sized (50–500 members)</option></select></label>
+    <label><input type="checkbox" id="optBlanks"> Show hidden categories as sized blanks</label>
+    <label><input type="checkbox" id="optCount"> Show how many categories are still hidden</label>
+  </details>
+</main>
+<button class="fab" id="missBtn">🌊 Missed categories (0)</button>
+<div class="drawer" id="missBox" hidden></div>
+
+<script>
+// ---------- answers: approved list (category_matrix_full.csv), only those with 6+ clue categories ----------
+const ANSWERS = `The Deer Hunter|Thomas Heyward Jr.|Alexander Graham Bell|Robert Venturi|Measure for Measure|Michelangelo|The Magnificent Ambersons|Oppenheimer|Charles Curtis|Coco|The English Patient|JD Vance|Henry VI, Part 2|Jim Brown|Sister Carrie|One Hundred and One Dalmatians|Triton|Harry S. Truman|Helsinki|Mount Rainier National Park|Ring-necked pheasant|Of Human Bondage|Eric Heiden|The Godfather|Colosseum|The Inheritance of Loss|The Seven Moons of Maali Almeida|Bobby Orr|Nineteen Eighty-Four|The Finkler Question|CODA|Volodymyr Zelenskyy|Francis Lightfoot Lee|Snow White and the Seven Dwarfs|Plato|Gladiator|Theodore Roosevelt|Great Basin National Park|sievert (unit)|Nene|Finding Nemo|Jean-Jacques Rousseau|William Floyd|The French Connection|Hermit thrush|Louis Pasteur|Leopard|Jean Nouvel|Galileo Galilei|Wide Sargasso Sea|Carbon|Calcium|John F. Kennedy|Henry Pelham|Birch and Swinnerton-Dyer conjecture|Gordon Brown|Jackie Joyner-Kersee|Thomas Stone|Marvin Hamlisch|Pericles, Prince of Tyre|Zachary Taylor|Beijing|Babe Didrikson Zaharias|Silver|Spiro Agnew|Turin|John Hart|Christian de Portzamparc|Slumdog Millionaire|Wings|Isle Royale National Park|Nostromo|Paulo Mendes da Rocha|Willy Brandt|Catch-22`.split("|");
+const TITLE_OVERRIDES = { "Oppenheimer":"Oppenheimer (film)", "Coco":"Coco (2017 film)", "Triton":"Triton (moon)", "Phalanges":"Phalanx bone", "Ring-necked pheasant":"Common pheasant", "Carina":"Carina (constellation)", "CODA":"CODA (2021 film)", "Crater":"Crater (constellation)", "Snow White and the Seven Dwarfs":"Snow White and the Seven Dwarfs (film)", "Vidar":"Víðarr", "Gladiator":"Gladiator (2000 film)", "sievert (unit)":"Sievert", "Nene":"Nene (bird)", "Pegasus":"Pegasus (constellation)", "The French Connection":"The French Connection (film)", "Orion":"Orion (constellation)", "Lynx":"Lynx (constellation)", "Pyxis":"Pyxis (constellation)", "John Hart":"John Hart (New Jersey politician)", "Rooster":"Rooster (zodiac)", "Wings":"Wings (1927 film)" };
+const GENERIC = new Set(`the and of for with from part prince national park mount unit film novel
+conjecture city seven old new great minor major canis ursa john thomas william henry charles
+francis harry jean jackie bobby eric louis robert paulo christian marvin spiro gordon willy
+volodymyr theodore zachary alexander graham jim babe`.split(/\s+/));
+const EPOCH = Date.UTC(2026, 11, 14);
+
+// ---------- slot words for the splash rule ----------
+const PLACES = `American|British|English|Scottish|Welsh|Irish|French|German|Italian|Spanish|Portuguese|Dutch|Belgian|Swiss|Austrian|Swedish|Norwegian|Danish|Finnish|Icelandic|Russian|Soviet|Ukrainian|Polish|Czech|Slovak|Hungarian|Romanian|Bulgarian|Greek|Turkish|Serbian|Croatian|Canadian|Mexican|Brazilian|Argentine|Chilean|Colombian|Peruvian|Cuban|Venezuelan|Australian|New Zealand|Chinese|Japanese|Korean|South Korean|North Korean|Indian|Pakistani|Bangladeshi|Sri Lankan|Iranian|Persian|Iraqi|Israeli|Egyptian|South African|Nigerian|Kenyan|Ethiopian|Moroccan|Algerian|Indonesian|Filipino|Vietnamese|Thai|Malaysian|Jamaican|Lebanese|Syrian|Afghan|Roman|European|Asian|African|
+United States|United Kingdom|England|Scotland|Wales|Ireland|France|Germany|Italy|Spain|Portugal|Netherlands|Belgium|Switzerland|Austria|Sweden|Norway|Denmark|Finland|Iceland|Russia|Soviet Union|Ukraine|Poland|Hungary|Romania|Bulgaria|Greece|Turkey|Serbia|Croatia|Canada|Mexico|Brazil|Argentina|Chile|Colombia|Peru|Cuba|Venezuela|Australia|China|Japan|South Korea|North Korea|India|Pakistan|Bangladesh|Sri Lanka|Iran|Iraq|Israel|Egypt|South Africa|Nigeria|Kenya|Ethiopia|Morocco|Algeria|Indonesia|Philippines|Vietnam|Thailand|Malaysia|Jamaica|Europe|Asia|Africa|North America|South America|
+Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming`
+  .replace(/\n/g, "").split("|").filter(Boolean).sort((a, b) => b.length - a.length);
+const SLOT_RE = new RegExp(`\\b(\\d+)(?=(?:s|st|nd|rd|th)?\\b)|\\b((?:the )?(?:${PLACES.join("|")}))\\b`, "g");
+
+// "20th-century American novelists" -> { tpl:"\u0001th-century \u0002 novelists", lits:[...], slots:[{num:true,val:"20"},{num:false,val:"American"}] }
+function parseCat(name) {
+  const lits = [], slots = []; let last = 0, tpl = "";
+  for (const m of name.matchAll(SLOT_RE)) {
+    const lit = name.slice(last, m.index); lits.push(lit);
+    const num = m[1] !== undefined;
+    slots.push({ num, val: m[0] }); tpl += lit + (num ? "\u0001" : "\u0002");
+    last = m.index + m[0].length;
+  }
+  lits.push(name.slice(last)); tpl += name.slice(last);
+  return { tpl, lits, slots };
+}
+function commonPrefix(a, b) { if (a.length !== b.length) return 0; let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; }
+
+// ---------- Wikipedia API ----------
+async function api(params) {
+  const url = "https://en.wikipedia.org/w/api.php?" + new URLSearchParams({ format: "json", formatversion: "2", origin: "*", ...params });
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Wikipedia returned HTTP " + res.status);
+  return res.json();
+}
+const stripCat = (t) => t.replace(/^Category:/, "");
+async function fetchArticle(title) {
+  const cats = []; let page, cont = {};
+  do {
+    const d = await api({ action: "query", titles: title, redirects: "1", prop: "categories|pageprops",
+      clshow: "!hidden", cllimit: "max", ppprop: "disambiguation", ...cont });
+    page = d.query.pages[0];
+    for (const c of page.categories || []) cats.push(stripCat(c.title));
+    cont = d.continue || null;
+  } while (cont);
+  return { title: page.title, pageid: page.pageid, missing: !!page.missing, cats,
+    disambig: !!(page.pageprops && "disambiguation" in page.pageprops) };
+}
+async function fetchSizes(cats) {
+  const out = {};
+  for (let i = 0; i < cats.length; i += 50) {
+    const d = await api({ action: "query", prop: "categoryinfo", titles: cats.slice(i, i + 50).map((c) => "Category:" + c).join("|") });
+    for (const p of d.query.pages) out[stripCat(p.title)] = p.categoryinfo ? p.categoryinfo.pages : null;
+  }
+  return out;
+}
+async function suggest(text) {
+  const d = await api({ action: "query", generator: "prefixsearch", gpssearch: text, gpsnamespace: "0", gpslimit: "8",
+    redirects: "1", prop: "pageprops", ppprop: "disambiguation" });
+  if (!d.query) return [];
+  const via = {}, idx = {};
+  for (const r of d.query.redirects || []) { via[r.to] = r.from; if (r.index) idx[r.to] = r.index; }
+  return (d.query.pages || []).map((p) => ({ title: p.title, via: via[p.title], desc: "",
+      disambig: !!(p.pageprops && "disambiguation" in p.pageprops), index: p.index || idx[p.title] || 99 }))
+    .sort((a, b) => a.index - b.index);
+}
+async function disambigOptions(title) {
+  const d = await api({ action: "query", titles: title, prop: "links", plnamespace: "0", pllimit: "max" });
+  return (d.query.pages[0].links || []).map((l) => ({ title: l.title, desc: "" }));
+}
+
+// ---------- answer-leak filter (same rule as fetch_categories.js) ----------
+const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const tokens = (s) => norm(s).replace(/\(.*?\)/g, " ").split(/[^a-z0-9]+/).filter((t) => t.length >= 4 && !GENERIC.has(t));
+function leakFilter(answer, title, cats) {
+  const fulls = [answer, title].map((s) => norm(s).replace(/\s*\(.*?\)\s*/g, "").trim());
+  const keys = new Set([...tokens(answer), ...tokens(title)]);
+  return cats.filter((c) => {
+    const n = norm(c), words = new Set(n.split(/[^a-z0-9]+/));
+    return !(fulls.some((f) => f && n.includes(f)) || [...keys].some((k) => words.has(k)));
+  });
+}
+
+// ---------- game state ----------
+const $ = (id) => document.getElementById(id);
+let G = null;      // current game
+let loadSeq = 0;
+function rng(seed) { return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function newGame(n, label) {
+  const seq = ++loadSeq;
+  G = null; $("q").disabled = true; $("q").value = ""; $("q").placeholder = "Loading puzzle…";
+  $("winBox").innerHTML = ""; $("drop").innerHTML = ""; $("board").innerHTML = ""; setMsg("");
+  $("log").innerHTML = '<div class="empty">No probes yet. Guess any Wikipedia article.</div>';
+  $("puzzleLabel").textContent = label;
+  try {
+    const answer = ANSWERS[n % ANSWERS.length];
+    const art = await fetchArticle(TITLE_OVERRIDES[answer] || answer);
+    if (art.missing || art.disambig) throw new Error("This puzzle's answer did not resolve to an article.");
+    const names = leakFilter(answer, art.title, art.cats);
+    const sizes = await fetchSizes(names);
+    if (seq !== loadSeq) return;
+    const cats = names.map((name) => ({ name, size: sizes[name], revealed: false, known: null, parsed: parseCat(name), fresh: false }));
+    if (!cats.length) throw new Error("This puzzle has no usable categories.");
+    // starting category
+    const rand = rng(n * 7919 + 17);
+    let pool = cats;
+    if ($("optStart").value === "mid") { const mid = cats.filter((c) => c.size >= 50 && c.size <= 500); if (mid.length) pool = mid; }
+    pool[Math.floor(rand() * pool.length)].revealed = true;
+    G = { n, label, answer: art, cats, probes: [], seen: new Set(), dry: 0, over: false };
+    $("q").disabled = false; $("q").placeholder = "Guess any Wikipedia article…"; $("q").focus();
+    render();
+  } catch (e) { if (seq === loadSeq) setMsg("Could not load the puzzle: " + esc(e.message)); }
+}
+
+function maskOf(c) {
+  const { lits, slots } = c.parsed; let s = "";
+  slots.forEach((sl, i) => {
+    s += lits[i];
+    const k = c.known[i];
+    if (k === true) s += sl.val;
+    else if (sl.num) s += sl.val.slice(0, k) + "_".repeat(sl.val.length - k);
+    else s += "___";
+  });
+  return s + lits[slots.length];
+}
+
+// Apply one probe's categories to the board. Returns { hits:[names], splashes:[masks], overlap:boolean }.
+function applyProbe(guessCats) {
+  const gset = new Set(guessCats), gparsed = guessCats.map((g) => ({ name: g, p: parseCat(g) }));
+  const hits = [], splashes = []; let overlap = false;
+  for (const c of G.cats) {
+    if (gset.has(c.name)) { overlap = true; if (!c.revealed) { c.revealed = true; c.fresh = true; hits.push(c.name); } continue; }
+    if (c.revealed || !c.parsed.slots.length) continue;
+    const before = c.known ? maskOf(c) : null;
+    for (const g of gparsed) {
+      if (g.p.tpl !== c.parsed.tpl) continue;
+      const diff = c.parsed.slots.map((s, i) => s.val !== g.p.slots[i].val);
+      if (diff.filter(Boolean).length !== 1) continue;
+      overlap = true;
+      if (!c.known) c.known = c.parsed.slots.map(() => 0);
+      c.parsed.slots.forEach((s, i) => {
+        if (c.known[i] === true) return;
+        if (!diff[i]) c.known[i] = true;
+        else if (s.num) c.known[i] = Math.max(c.known[i], commonPrefix(s.val, g.p.slots[i].val));
+      });
+    }
+    if (!c.known) continue;
+    if (c.known.every((k) => k === true)) { c.revealed = true; c.fresh = true; hits.push(c.name); }   // two splashes pinned it down
+    else if (maskOf(c) !== before) { c.fresh = true; splashes.push(maskOf(c)); }
+  }
+  return { hits, splashes, overlap };
+}
+
+// Mark each of a probe's own categories: hit (shared with the answer), splash (one slot off), or miss.
+function classify(guessCats) {
+  const names = new Set(G.cats.map((c) => c.name));
+  const rank = { hit: 0, splash: 1, miss: 2 };
+  return guessCats.map((name) => {
+    if (names.has(name)) return { name, st: "hit" };
+    const p = parseCat(name);
+    const near = p.slots.length && G.cats.some((c) => c.parsed.tpl === p.tpl &&
+      c.parsed.slots.filter((s, i) => s.val !== p.slots[i].val).length === 1);
+    return { name, st: near ? "splash" : "miss" };
+  }).sort((a, b) => rank[a.st] - rank[b.st] || a.name.localeCompare(b.name));
+}
+
+async function probe(title) {
+  if (!G || G.over) return;
+  $("drop").innerHTML = ""; $("q").value = ""; setMsg("Probing <b>" + esc(title) + "</b>…");
+  let art;
+  try { art = await fetchArticle(title); } catch (e) { return setMsg("Wikipedia lookup failed: " + esc(e.message)); }
+  if (art.missing) return setMsg("No Wikipedia article called <b>" + esc(title) + "</b>.");
+  if (art.disambig) {
+    const opts = await disambigOptions(art.title);
+    showOptions(opts, "“" + art.title + "” could mean several articles. Which one?");
+    return setMsg("Pick the article you meant. This does not count as a probe.");
+  }
+  if (G.seen.has(art.pageid)) return setMsg("You already probed <b>" + esc(art.title) + "</b>.");
+  G.seen.add(art.pageid);
+  G.cats.forEach((c) => (c.fresh = false));
+  if (art.pageid === G.answer.pageid) {
+    G.probes.push({ title: art.title, kind: "sunk", emoji: "⚓", what: "Sunk!" });
+    return finish(true);
+  }
+  const r = applyProbe(art.cats);
+  let kind, emoji, what;
+  if (r.hits.length) { kind = "hit"; emoji = "🐄"; what = r.hits.length + " hit" + (r.hits.length > 1 ? "s" : "") + (r.splashes.length ? ", " + r.splashes.length + " splash" + (r.splashes.length > 1 ? "es" : "") : ""); }
+  else if (r.splashes.length) { kind = "splash"; emoji = "💦"; what = r.splashes.length + " splash" + (r.splashes.length > 1 ? "es" : ""); }
+  else if (r.overlap) { kind = "charted"; emoji = "🧭"; what = "Already charted: nothing new"; }
+  else { kind = "miss"; emoji = "🌊"; what = "Miss"; }
+  G.dry = (kind === "hit" || kind === "splash") ? 0 : G.dry + 1;
+  G.probes.push({ title: art.title, kind, emoji, what, cats: classify(art.cats) });
+  setMsg(emoji + " <b>" + esc(art.title) + "</b>: " + what + ".");
+  render();
+}
+
+function hint() {
+  if (!G || G.over || G.dry < 3) return;
+  const hidden = G.cats.filter((c) => !c.revealed).sort((a, b) => (b.size || 0) - (a.size || 0));
+  if (!hidden.length) return setMsg("Every category is already revealed.");
+  G.cats.forEach((c) => (c.fresh = false));
+  hidden[0].revealed = true; hidden[0].fresh = true; G.dry = 0;
+  G.probes.push({ title: "Hint", kind: "hint", emoji: "💡", what: "Revealed “" + hidden[0].name + "”" });
+  setMsg("💡 Hint used: one category revealed."); render();
+}
+
+function finish(won) {
+  G.over = true; $("q").disabled = true; $("drop").innerHTML = "";
+  G.cats.forEach((c) => { c.fresh = false; c.revealed = true; });
+  if (!won) G.probes.push({ title: "Gave up", kind: "quit", emoji: "🏳️", what: "" });
+  const grid = G.probes.map((p) => p.emoji).join("");
+  const count = G.probes.length - (won ? 0 : 1);
+  const share = "CATtleship " + G.label + "\n" + (won ? count + " probe" + (count === 1 ? "" : "s") : "Not sunk") + "\n" + grid;
+  const url = "https://en.wikipedia.org/wiki/" + encodeURIComponent(G.answer.title.replace(/ /g, "_"));
+  $("winBox").innerHTML = `<div class="panel win"><div class="big">${won ? "⚓ Sunk in " + count + " probe" + (count === 1 ? "" : "s") + "!" : "The answer was"}</div>
+    <div><a href="${url}" target="_blank" rel="noopener">${esc(G.answer.title)}</a></div>
+    <div class="grid">${grid}</div><button class="primary" id="shareBtn">Copy result</button></div>`;
+  $("shareBtn").onclick = () => navigator.clipboard.writeText(share).then(() => ($("shareBtn").textContent = "Copied"), () => ($("shareBtn").textContent = "Copy failed"));
+  setMsg(""); render();
+}
+
+// ---------- rendering ----------
+function setMsg(html) { $("msg").innerHTML = html; }
+const fmt = (n) => (n == null ? "" : n.toLocaleString() + " articles");
+const MARK = { hit: "🐄", splash: "💦", miss: "🌊" };
+function catList(p, open) {
+  if (!p.cats) return "";
+  const n = (st) => p.cats.filter((c) => c.st === st).length;
+  return `<details${open ? " open" : ""}><summary>${p.cats.length} categories: ${n("hit")} hit, ${n("splash")} splash, ${n("miss")} missed (hits and splashes shown)</summary><div class="chips">` +
+    p.cats.filter((c) => c.st !== "miss").map((c) => `<span class="chip ${c.st}">${MARK[c.st]} ${esc(c.name)}</span>`).join("") + "</div></details>";
+}
+// Themes for the missed-categories panel: first matching rule wins.
+const THEMES = [
+  ["Births, deaths and burials", /\b(births|deaths|living people|burials|centenarians)\b/i],
+  ["Awards and honours", /\b(winners?|recipients|laureates|awards?|prizes?|medalists|inducte\w*|honorees|fellows|hall of fame|registry)\b/i],
+  ["Film and television", /\b(films?|television|cinema|directorial|animat\w*|screenplays?|documentar\w*|sitcoms?)\b/i],
+  ["Books and writing", /\b(novels?|books?|plays|poems|poetry|writers|novelists|poets|literature|literary|fiction|playwrights|dramatists|essayists|biographers|memoirists|authors|journalists|publications|works)\b/i],
+  ["Music and performing arts", /\b(music\w*|songs?|albums?|singers|composers|operas?|bands|actors|actresses|dancers|theatre|theater|comedians)\b/i],
+  ["Art and architecture", /\b(architect\w*|painters|sculpt\w*|paintings|buildings|art|arts|artists|museums|monuments)\b/i],
+  ["Sport", /\b(sports?\w*|football\w*|baseball|basketball|olympi\w*|athletes|players|coaches|hockey|tennis|golf\w*|skaters|boxers|runners|swimmers)\b/i],
+  ["War and military", /\b(wars?|military|battles?|army|navy|soldiers|officers|veterans|conflicts?|prisoners)\b/i],
+  ["Politics and government", /\b(politic\w*|presidents?|presidential|senators|governors|ministers|members of|elections?|candidates|parliament\w*|congress\w*|monarchs|leaders|diplomats|republicans?|democrats?|party|lawyers|judges|electors|signatories)\b/i],
+  ["Religion, myth and philosophy", /\b(christian\w*|catholics?|protestants?|jews|jewish|muslims?|islam\w*|religio\w*|philosoph\w*|gods|goddesses|mytholog\w*|saints|atheis\w*|presbyterians|episcopalians|anglicans|deists|buddhis\w*|hindu\w*)\b/i],
+  ["Science and nature", /\b(scien\w*|physic\w*|chemi\w*|biolog\w*|mathemat\w*|astronom\w*|species|birds|mammals|taxa|elements|inventors|engineers|medicine|medical|planets|constellations|fauna|flora|animals|diseases)\b/i],
+  ["Places", /\b(in|of|from) (the )?[A-Z]|\b(establishments|cities|populated|capitals|parks|mountains|counties|towns|islands|rivers)\b/],
+  ["Years and eras", /\d|centur/i],
+];
+function themeOf(name) { for (const [label, re] of THEMES) if (re.test(name)) return label; return "Other"; }
+const openThemes = new Set();   // which theme groups the player has opened
+function renderMissed() {
+  const seen = new Map();   // category -> how many probes had it
+  for (const p of G.probes) for (const c of p.cats || []) if (c.st === "miss") seen.set(c.name, (seen.get(c.name) || 0) + 1);
+  $("missBtn").textContent = "🌊 Missed categories (" + seen.size + ")";
+  if ($("missBox").hidden) return;
+  const groups = {};
+  for (const name of [...seen.keys()].sort((a, b) => a.localeCompare(b))) (groups[themeOf(name)] = groups[themeOf(name)] || []).push(name);
+  let html = seen.size ? '<div class="note">Categories your probes had that the answer does not. Duplicates removed.</div>' : '<div class="note">No missed categories yet.</div>';
+  for (const label of [...THEMES.map((t) => t[0]), "Other"]) {
+    if (!groups[label]) continue;
+    html += '<details data-theme="' + label + '"' + (openThemes.has(label) ? " open" : "") + "><summary>" + label + " (" + groups[label].length + ')</summary><div class="chips">' +
+      groups[label].map((n) => '<span class="chip">' + esc(n) + (seen.get(n) > 1 ? " ×" + seen.get(n) : "") + "</span>").join("") + "</div></details>";
+  }
+  $("missBox").innerHTML = html;
+}
+function render() {
+  if (!G) return;
+  const found = G.cats.filter((c) => c.revealed), masked = G.cats.filter((c) => !c.revealed && c.known), blank = G.cats.filter((c) => !c.revealed && !c.known);
+  let h = "";
+  for (const c of found) h += `<div class="cat hit${c.fresh ? " new" : ""}"><span class="tag">🐄</span><span class="name">${esc(c.name)}</span><span class="size">${fmt(c.size)}</span></div>`;
+  for (const c of masked) h += `<div class="cat splash${c.fresh ? " new" : ""}"><span class="tag">💦</span><span class="name">${esc(maskOf(c))}</span><span class="size">${fmt(c.size)}</span></div>`;
+  if ($("optBlanks").checked && !G.over)
+    for (const c of blank.slice().sort((a, b) => (a.size || 0) - (b.size || 0))) h += `<div class="cat blank"><span class="tag">☐</span><span class="name">hidden</span><span class="size">${fmt(c.size)}</span></div>`;
+  $("board").innerHTML = h;
+  const left = masked.length + blank.length;
+  $("boardHead").textContent = G.over ? "All categories" : "Categories found" + ($("optCount").checked || $("optBlanks").checked ? " (" + left + " still hidden)" : "");
+  $("log").innerHTML = G.probes.length ? G.probes.map((p, i) => `<div class="probe"><span class="n">${i + 1}</span><span>${p.emoji}</span><span class="body"><b>${esc(p.title)}</b> <span class="what">${esc(p.what)}</span>${catList(p, i === G.probes.length - 1)}</span></div>`).join("")
+    : '<div class="empty">No probes yet. Guess any Wikipedia article.</div>';
+  $("hintBtn").disabled = G.over || G.dry < 3;
+  $("giveBtn").disabled = G.over;
+  renderMissed();
+}
+
+// ---------- autocomplete ----------
+let opts = [], sel = -1, sugSeq = 0, timer = null;
+function showOptions(list, head) {
+  opts = list; sel = list.length ? 0 : -1;
+  $("drop").innerHTML = (head ? `<div class="head">${esc(head)}</div>` : "") + list.map((o, i) =>
+    `<div class="opt${i === sel ? " sel" : ""}" data-i="${i}">${o.via ? `<span class="via">${esc(o.via)} → </span>` : ""}${esc(o.title)}${o.disambig ? ' <span class="via">(several meanings)</span>' : ""}${o.desc ? `<small>${esc(o.desc)}</small>` : ""}</div>`).join("");
+}
+function moveSel(d) {
+  if (!opts.length) return; sel = (sel + d + opts.length) % opts.length;
+  [...$("drop").querySelectorAll(".opt")].forEach((el, i) => { el.classList.toggle("sel", i === sel); if (i === sel) el.scrollIntoView({ block: "nearest" }); });
+}
+$("q").addEventListener("input", () => {
+  clearTimeout(timer); const text = $("q").value.trim(); const seq = ++sugSeq;
+  if (!text) return showOptions([]);
+  timer = setTimeout(async () => { try { const list = await suggest(text); if (seq === sugSeq) showOptions(list); } catch (e) {} }, 180);
+});
+$("q").addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown") { moveSel(1); e.preventDefault(); }
+  else if (e.key === "ArrowUp") { moveSel(-1); e.preventDefault(); }
+  else if (e.key === "Escape") showOptions([]);
+  else if (e.key === "Enter") { e.preventDefault(); ++sugSeq; clearTimeout(timer);
+    if (sel >= 0 && opts[sel]) probe(opts[sel].title); else if ($("q").value.trim()) probe($("q").value.trim()); }
+});
+$("drop").addEventListener("mousedown", (e) => { const el = e.target.closest(".opt"); if (el) { e.preventDefault(); ++sugSeq; probe(opts[+el.dataset.i].title); } });
+
+// ---------- controls ----------
+function daily() { const n = Math.max(0, Math.floor((Date.now() - EPOCH) / 864e5)); newGame(n, "#" + (n + 1)); }
+$("dailyBtn").onclick = daily;
+$("randBtn").onclick = () => { const n = Math.floor(Math.random() * ANSWERS.length); newGame(n, "practice #" + (n + 1)); };
+$("hintBtn").onclick = hint;
+$("giveBtn").onclick = () => { if (G && !G.over && confirm("Give up and see the answer?")) finish(false); };
+$("optStart").onchange = () => { if (G) newGame(G.n, G.label); };
+$("missBtn").onclick = () => { $("missBox").hidden = !$("missBox").hidden; if (G) renderMissed(); };
+$("missBox").addEventListener("toggle", (e) => { const t = e.target.dataset && e.target.dataset.theme; if (t) e.target.open ? openThemes.add(t) : openThemes.delete(t); }, true);
+$("optBlanks").onchange = render; $("optCount").onchange = render;
+const qn = new URLSearchParams(location.search).get("n");
+if (qn && +qn >= 1) newGame(+qn - 1, "practice #" + (+qn)); else daily();
+</script>
+</body>
+</html>

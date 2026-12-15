@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "cattleship", "runtimeExecutable": "node", "runtimeArgs": ["serve.js"], "port": 8123 }
+  ]
+}

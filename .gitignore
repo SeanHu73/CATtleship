@@ -1,0 +1,5 @@
+node_modules/
+.vercel/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
