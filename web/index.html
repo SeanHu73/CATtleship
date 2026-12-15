@@ -29,6 +29,7 @@
   .cat.hit .name { color:var(--hit); }
   .cat.splash .name { color:var(--splash); }
   .cat.blank .name { color:var(--miss); }
+  .newtag { display:inline-block; padding:1px 7px; border:1px solid currentColor; font-size:11px; font-weight:500; line-height:1.4; letter-spacing:.12em; text-transform:uppercase; vertical-align:.15em; }
   .cat.new { animation: reveal 1.2s ease-out; }
   @keyframes reveal { from { opacity:0; } }
   .size { color:var(--dim); font-size:14px; margin-left:auto; white-space:nowrap; }
@@ -51,8 +52,8 @@
   .probe .icon { padding-top:5px; }
   .probe .what { color:var(--dim); font-size:15px; }
   .probe .body { flex:1; min-width:0; }
-  .probe details { margin-top:4px; font-size:14px; color:var(--dim); }
   summary { cursor:pointer; }
+  .probe details { margin-top:4px; font-size:14px; color:var(--dim); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px; }
   .chip { display:inline-flex; gap:7px; align-items:center; border:1px solid var(--line); padding:2px 9px; color:var(--miss); overflow-wrap:anywhere; }
   .chip .mark { width:12px; height:12px; }
@@ -254,8 +255,8 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">"
 
 async function newGame(n, label) {
   const seq = ++loadSeq;
-  G = null; $("q").disabled = true; $("q").value = ""; $("q").placeholder = "Loading puzzle…";
-  setOver(false); $("winBox").innerHTML = ""; $("drop").innerHTML = ""; $("board").innerHTML = ""; setMsg("");
+  G = null; $("q").disabled = true; clearGuess(); $("q").placeholder = "Loading puzzle…";
+  setOver(false); $("winBox").innerHTML = ""; $("board").innerHTML = ""; setMsg("");
   $("log").innerHTML = '<div class="empty">No probes yet. Guess any Wikipedia article.</div>';
   $("levelBox").hidden = true;
   try {
@@ -333,12 +334,16 @@ function classify(guessCats) {
 
 async function probe(title) {
   if (!G || G.over) return;
-  $("drop").innerHTML = ""; $("q").value = ""; setMsg("Probing <b>" + esc(title) + "</b>…");
+  const game = G, stale = () => G !== game || game.over;   // the puzzle ended or changed while Wikipedia was answering
+  setMsg("Probing <b>" + esc(title) + "</b>…");
   let art;
-  try { art = await fetchArticle(title); } catch (e) { return setMsg("Wikipedia lookup failed: " + esc(e.message)); }
+  try { art = await fetchArticle(title); } catch (e) { return stale() ? undefined : setMsg("Wikipedia lookup failed: " + esc(e.message)); }
+  if (stale()) return;
   if (art.missing) return setMsg("No Wikipedia article called <b>" + esc(title) + "</b>.");
   if (art.disambig) {
     const opts = await disambigOptions(art.title);
+    if (stale()) return;
+    if ($("q").value.trim()) return setMsg("<b>" + esc(art.title) + "</b> could mean several articles. Try a more specific title.");   // already typing the next guess
     showOptions(opts, "“" + art.title + "” could mean several articles. Which one?");
     return setMsg("Pick the article you meant. This does not count as a probe.");
   }
@@ -440,12 +445,13 @@ function renderMissed() {
   }
   $("missBox").innerHTML = html;
 }
+const newTag = (c) => c.fresh ? ' <span class="newtag">New</span>' : "";   // added by the latest probe or hint
 function render() {
   if (!G) return;
   const found = G.cats.filter((c) => c.revealed), masked = G.cats.filter((c) => !c.revealed && c.known), blank = G.cats.filter((c) => !c.revealed && !c.known);
   let h = "";
-  for (const c of found) h += `<div class="cat hit${c.fresh ? " new" : ""}"><span class="tag">${mark("hit")}</span><span class="name">${esc(c.name)}</span><span class="size">${fmt(c.size)}</span></div>`;
-  for (const c of masked) h += `<div class="cat splash${c.fresh ? " new" : ""}"><span class="tag">${mark("splash")}</span><span class="name">${esc(maskOf(c))}</span><span class="size">${fmt(c.size)}</span></div>`;
+  for (const c of found) h += `<div class="cat hit${c.fresh ? " new" : ""}"><span class="tag">${mark("hit")}</span><span class="name">${esc(c.name)}${newTag(c)}</span><span class="size">${fmt(c.size)}</span></div>`;
+  for (const c of masked) h += `<div class="cat splash${c.fresh ? " new" : ""}"><span class="tag">${mark("splash")}</span><span class="name">${esc(maskOf(c))}${newTag(c)}</span><span class="size">${fmt(c.size)}</span></div>`;
   if ($("optBlanks").checked && !G.over)
     for (const c of blank.slice().sort((a, b) => (a.size || 0) - (b.size || 0))) h += `<div class="cat blank"><span class="tag">${mark("miss")}</span><span class="name">hidden</span><span class="size">${fmt(c.size)}</span></div>`;
   $("board").innerHTML = h;
@@ -459,11 +465,27 @@ function render() {
 }
 
 // ---------- autocomplete ----------
-let opts = [], sel = -1, sugSeq = 0, timer = null;
+let opts = [], optsFor = "", sel = -1, sugSeq = 0, timer = null;   // optsFor: the typed text that opts belongs to
 function showOptions(list, head) {
-  opts = list; sel = list.length ? 0 : -1;
+  opts = list; optsFor = $("q").value.trim(); sel = list.length ? 0 : -1;
   $("drop").innerHTML = (head ? `<div class="head">${esc(head)}</div>` : "") + list.map((o, i) =>
     `<div class="opt${i === sel ? " sel" : ""}" data-i="${i}">${o.via ? `<span class="via">${esc(o.via)} → </span>` : ""}${esc(o.title)}${o.disambig ? ' <span class="via">(several meanings)</span>' : ""}${o.desc ? `<small>${esc(o.desc)}</small>` : ""}</div>`).join("");
+}
+// Empty the field and its suggestions, so the next guess starts clean.
+function clearGuess() { ++sugSeq; clearTimeout(timer); $("q").value = ""; showOptions([]); }
+async function submitGuess() {
+  const text = $("q").value.trim(), picked = text === optsFor && opts[sel], game = G;
+  if (!game || game.over || (!text && !picked)) return;
+  clearGuess();
+  if (picked) return probe(picked.title);
+  // Enter came before the suggestions for this text: look them up now
+  setMsg("Looking up <b>" + esc(text) + "</b>…");
+  let list = [];
+  try { list = await suggest(text); } catch (e) {}
+  if (G !== game) return;
+  const same = (s) => s && s.toLowerCase() === text.toLowerCase();
+  const best = list.find((o) => same(o.title) || same(o.via)) || list[0];
+  probe(best ? best.title : text);
 }
 function moveSel(d) {
   if (!opts.length) return; sel = (sel + d + opts.length) % opts.length;
@@ -478,10 +500,9 @@ $("q").addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown") { moveSel(1); e.preventDefault(); }
   else if (e.key === "ArrowUp") { moveSel(-1); e.preventDefault(); }
   else if (e.key === "Escape") showOptions([]);
-  else if (e.key === "Enter") { e.preventDefault(); ++sugSeq; clearTimeout(timer);
-    if (sel >= 0 && opts[sel]) probe(opts[sel].title); else if ($("q").value.trim()) probe($("q").value.trim()); }
+  else if (e.key === "Enter") { e.preventDefault(); submitGuess(); }
 });
-$("drop").addEventListener("mousedown", (e) => { const el = e.target.closest(".opt"); if (el) { e.preventDefault(); ++sugSeq; probe(opts[+el.dataset.i].title); } });
+$("drop").addEventListener("mousedown", (e) => { const el = e.target.closest(".opt"); if (el) { e.preventDefault(); const t = opts[+el.dataset.i].title; clearGuess(); probe(t); } });
 
 // ---------- archive of finished puzzles (kept in this browser) ----------
 const ARCH_KEY = "cattleship-archive";
