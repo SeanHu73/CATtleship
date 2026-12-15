@@ -16,9 +16,9 @@ node serve.js
 
 Then open http://localhost:8123. Add `?n=12` to the address to load a specific puzzle.
 
-## Hosting on Vercel
+## Hosting
 
-Import this repository in Vercel and set **Root Directory** to `web`. No build step or framework is needed.
+The game is hosted on GitHub Pages at https://seanhu73.github.io/CATtleship/. Every push to `main` publishes the `web/` folder automatically (see `.github/workflows/pages.yml`). Test with `node serve.js` before pushing.
 
 ## Updating the answer bank
 
