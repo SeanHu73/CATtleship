@@ -22,4 +22,9 @@ The game is hosted on GitHub Pages at https://seanhu73.github.io/CATtleship/. Ev
 
 ## Updating the answer bank
 
-The answers are written into `web/index.html` (the `ANSWERS` and `TITLE_OVERRIDES` constants). They come from `category_matrix_full.csv`, keeping only answers with 6 or more clue categories. New answers reach players only after a deploy.
+The bank is `web/answers.js`, generated from `word_list.csv` (exported from the "Master list" sheet of the word list spreadsheet):
+
+1. `node fetch_word_list.js` pulls each article's categories into `word_list_categories.jsonl`. It can be stopped and resumed; the full list takes about an hour.
+2. `node build_bank.js` removes categories that name the answer, keeps articles with 6 or more left, and writes `web/answers.js` and `word_list_report.csv` (what was kept or dropped, and why).
+
+New answers reach players only after a push to `main`. Finished puzzles are archived in each player's own browser.

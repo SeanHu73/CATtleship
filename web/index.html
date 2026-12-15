@@ -52,6 +52,8 @@
   .chip.hit { color:var(--hit); border-color:var(--hit); }
   .chip.splash { color:var(--splash); border-color:var(--splash); }
   .fab { position:fixed; right:16px; bottom:16px; z-index:20; background:var(--splash); color:#04233a; font-weight:600; box-shadow:0 4px 14px rgba(0,0,0,.5); }
+  .level { position:fixed; left:16px; bottom:16px; z-index:20; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:7px 12px; font-size:14px; box-shadow:0 4px 14px rgba(0,0,0,.5); }
+  .level[hidden] { display:none; }
   .drawer { position:fixed; right:16px; bottom:62px; z-index:20; width:min(460px, calc(100vw - 32px)); max-height:72vh; overflow:auto;
             background:var(--panel); border:1px solid var(--splash); border-radius:10px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,.6); font-size:13px; }
   .drawer[hidden] { display:none; }
@@ -100,7 +102,9 @@
     <button id="giveBtn">🏳️ Give up</button>
     <button id="randBtn">Random puzzle</button>
     <button id="dailyBtn">Today's puzzle</button>
+    <button id="archBtn">📦 Archive (0)</button>
   </div>
+  <div class="panel" id="archBox" style="margin-top:12px" hidden></div>
 
   <details>
     <summary>How to play / playtest options</summary>
@@ -115,17 +119,14 @@
     <label><input type="checkbox" id="optCount"> Show how many categories are still hidden</label>
   </details>
 </main>
+<div class="level" id="levelBox" hidden></div>
 <button class="fab" id="missBtn">🌊 Missed categories (0)</button>
 <div class="drawer" id="missBox" hidden></div>
 
+<script src="answers.js"></script>
+<script src="leak.js"></script>
 <script>
-// ---------- answers: approved list (category_matrix_full.csv), only those with 6+ clue categories ----------
-const ANSWERS = `The Deer Hunter|Thomas Heyward Jr.|Alexander Graham Bell|Robert Venturi|Measure for Measure|Michelangelo|The Magnificent Ambersons|Oppenheimer|Charles Curtis|Coco|The English Patient|JD Vance|Henry VI, Part 2|Jim Brown|Sister Carrie|One Hundred and One Dalmatians|Triton|Harry S. Truman|Helsinki|Mount Rainier National Park|Ring-necked pheasant|Of Human Bondage|Eric Heiden|The Godfather|Colosseum|The Inheritance of Loss|The Seven Moons of Maali Almeida|Bobby Orr|Nineteen Eighty-Four|The Finkler Question|CODA|Volodymyr Zelenskyy|Francis Lightfoot Lee|Snow White and the Seven Dwarfs|Plato|Gladiator|Theodore Roosevelt|Great Basin National Park|sievert (unit)|Nene|Finding Nemo|Jean-Jacques Rousseau|William Floyd|The French Connection|Hermit thrush|Louis Pasteur|Leopard|Jean Nouvel|Galileo Galilei|Wide Sargasso Sea|Carbon|Calcium|John F. Kennedy|Henry Pelham|Birch and Swinnerton-Dyer conjecture|Gordon Brown|Jackie Joyner-Kersee|Thomas Stone|Marvin Hamlisch|Pericles, Prince of Tyre|Zachary Taylor|Beijing|Babe Didrikson Zaharias|Silver|Spiro Agnew|Turin|John Hart|Christian de Portzamparc|Slumdog Millionaire|Wings|Isle Royale National Park|Nostromo|Paulo Mendes da Rocha|Willy Brandt|Catch-22`.split("|");
-const TITLE_OVERRIDES = { "Oppenheimer":"Oppenheimer (film)", "Coco":"Coco (2017 film)", "Triton":"Triton (moon)", "Phalanges":"Phalanx bone", "Ring-necked pheasant":"Common pheasant", "Carina":"Carina (constellation)", "CODA":"CODA (2021 film)", "Crater":"Crater (constellation)", "Snow White and the Seven Dwarfs":"Snow White and the Seven Dwarfs (film)", "Vidar":"Víðarr", "Gladiator":"Gladiator (2000 film)", "sievert (unit)":"Sievert", "Nene":"Nene (bird)", "Pegasus":"Pegasus (constellation)", "The French Connection":"The French Connection (film)", "Orion":"Orion (constellation)", "Lynx":"Lynx (constellation)", "Pyxis":"Pyxis (constellation)", "John Hart":"John Hart (New Jersey politician)", "Rooster":"Rooster (zodiac)", "Wings":"Wings (1927 film)" };
-const GENERIC = new Set(`the and of for with from part prince national park mount unit film novel
-conjecture city seven old new great minor major canis ursa john thomas william henry charles
-francis harry jean jackie bobby eric louis robert paulo christian marvin spiro gordon willy
-volodymyr theodore zachary alexander graham jim babe`.split(/\s+/));
+const LEVELS = { E: "Easy", M: "Medium", T: "Tricky", H: "Hard", V: "Very hard" };   // from the word list's score
 const EPOCH = Date.UTC(2026, 11, 14);
 
 // ---------- slot words for the splash rule ----------
@@ -192,17 +193,6 @@ async function disambigOptions(title) {
   return (d.query.pages[0].links || []).map((l) => ({ title: l.title, desc: "" }));
 }
 
-// ---------- answer-leak filter (same rule as fetch_categories.js) ----------
-const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const tokens = (s) => norm(s).replace(/\(.*?\)/g, " ").split(/[^a-z0-9]+/).filter((t) => t.length >= 4 && !GENERIC.has(t));
-function leakFilter(answer, title, cats) {
-  const fulls = [answer, title].map((s) => norm(s).replace(/\s*\(.*?\)\s*/g, "").trim());
-  const keys = new Set([...tokens(answer), ...tokens(title)]);
-  return cats.filter((c) => {
-    const n = norm(c), words = new Set(n.split(/[^a-z0-9]+/));
-    return !(fulls.some((f) => f && n.includes(f)) || [...keys].some((k) => words.has(k)));
-  });
-}
 
 // ---------- game state ----------
 const $ = (id) => document.getElementById(id);
@@ -216,12 +206,12 @@ async function newGame(n, label) {
   G = null; $("q").disabled = true; $("q").value = ""; $("q").placeholder = "Loading puzzle…";
   $("winBox").innerHTML = ""; $("drop").innerHTML = ""; $("board").innerHTML = ""; setMsg("");
   $("log").innerHTML = '<div class="empty">No probes yet. Guess any Wikipedia article.</div>';
-  $("puzzleLabel").textContent = label;
+  $("puzzleLabel").textContent = label; $("levelBox").hidden = true;
   try {
-    const answer = ANSWERS[n % ANSWERS.length];
-    const art = await fetchArticle(TITLE_OVERRIDES[answer] || answer);
+    const answer = BANK[n % BANK.length].slice(1);
+    const art = await fetchArticle(answer);
     if (art.missing || art.disambig) throw new Error("This puzzle's answer did not resolve to an article.");
-    const names = leakFilter(answer, art.title, art.cats);
+    const names = leakFilter(art.title, art.cats);
     const sizes = await fetchSizes(names);
     if (seq !== loadSeq) return;
     const cats = names.map((name) => ({ name, size: sizes[name], revealed: false, known: null, parsed: parseCat(name), fresh: false }));
@@ -231,7 +221,8 @@ async function newGame(n, label) {
     let pool = cats;
     if ($("optStart").value === "mid") { const mid = cats.filter((c) => c.size >= 50 && c.size <= 500); if (mid.length) pool = mid; }
     pool[Math.floor(rand() * pool.length)].revealed = true;
-    G = { n, label, answer: art, cats, probes: [], seen: new Set(), dry: 0, over: false };
+    G = { n, bankTitle: answer, label, answer: art, cats, probes: [], seen: new Set(), dry: 0, over: false };
+    $("levelBox").textContent = "Difficulty: " + LEVELS[BANK[n % BANK.length][0]]; $("levelBox").hidden = false;
     $("q").disabled = false; $("q").placeholder = "Guess any Wikipedia article…"; $("q").focus();
     render();
   } catch (e) { if (seq === loadSeq) setMsg("Could not load the puzzle: " + esc(e.message)); }
@@ -334,6 +325,7 @@ function finish(won) {
   G.cats.forEach((c) => { c.fresh = false; c.revealed = true; });
   if (!won) G.probes.push({ title: "Gave up", kind: "quit", emoji: "🏳️", what: "" });
   const grid = G.probes.map((p) => p.emoji).join("");
+  addToArchive(won);
   const count = G.probes.length - (won ? 0 : 1);
   const share = "CATtleship " + G.label + "\n" + (won ? count + " probe" + (count === 1 ? "" : "s") : "Not sunk") + "\n" + grid;
   const url = "https://en.wikipedia.org/wiki/" + encodeURIComponent(G.answer.title.replace(/ /g, "_"));
@@ -430,10 +422,38 @@ $("q").addEventListener("keydown", (e) => {
 });
 $("drop").addEventListener("mousedown", (e) => { const el = e.target.closest(".opt"); if (el) { e.preventDefault(); ++sugSeq; probe(opts[+el.dataset.i].title); } });
 
+// ---------- archive of finished puzzles (kept in this browser) ----------
+const ARCH_KEY = "cattleship-archive";
+let archive = [];
+function readArchive() { try { const a = JSON.parse(localStorage.getItem(ARCH_KEY)); archive = Array.isArray(a) ? a : []; } catch (e) { archive = []; } }
+function saveArchive() { try { localStorage.setItem(ARCH_KEY, JSON.stringify(archive)); } catch (e) {} renderArchive(); }
+function addToArchive(won) {
+  readArchive();   // pick up anything finished in another tab
+  const n = G.probes.filter((p) => p.kind !== "quit").length;
+  archive = archive.filter((a) => a.title !== G.bankTitle);
+  archive.unshift({ title: G.bankTitle, result: won ? "⚓ " + n + " probe" + (n === 1 ? "" : "s") : "🏳️ gave up", date: new Date().toLocaleDateString() });
+  saveArchive();
+}
+function renderArchive() {
+  $("archBtn").textContent = "📦 Archive (" + archive.length + ")";
+  $("archBox").innerHTML = (archive.length ? archive.map((a) => `<div class="cat"><a href="https://en.wikipedia.org/wiki/${encodeURIComponent(a.title.replace(/ /g, "_"))}" target="_blank" rel="noopener">${esc(a.title)}</a><span class="size">${esc(a.result)} · ${esc(a.date)}</span></div>`).join("")
+    : '<div class="empty">No finished puzzles yet. Random puzzles skip anything listed here.</div>') +
+    `<div class="row"><button id="archReset"${archive.length ? "" : " disabled"}>Reset archive</button></div>`;
+  $("archReset").onclick = () => { if (confirm("Clear all " + archive.length + " finished puzzles? They can then come up again.")) { archive = []; saveArchive(); } };
+}
+readArchive(); renderArchive();
+
 // ---------- controls ----------
 function daily() { const n = Math.max(0, Math.floor((Date.now() - EPOCH) / 864e5)); newGame(n, "#" + (n + 1)); }
 $("dailyBtn").onclick = daily;
-$("randBtn").onclick = () => { const n = Math.floor(Math.random() * ANSWERS.length); newGame(n, "practice #" + (n + 1)); };
+$("randBtn").onclick = () => {
+  const done = new Set(archive.map((a) => a.title)), pool = [];
+  BANK.forEach((b, i) => { if (!done.has(b.slice(1)) && !(G && G.n === i)) pool.push(i); });
+  if (!pool.length) return setMsg("You've played every puzzle. Reset the archive to play them again.");
+  const n = pool[Math.floor(Math.random() * pool.length)];
+  newGame(n, "practice #" + (n + 1));
+};
+$("archBtn").onclick = () => { $("archBox").hidden = !$("archBox").hidden; };
 $("hintBtn").onclick = hint;
 $("giveBtn").onclick = () => { if (G && !G.over && confirm("Give up and see the answer?")) finish(false); };
 $("optStart").onchange = () => { if (G) newGame(G.n, G.label); };
