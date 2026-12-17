@@ -50,11 +50,12 @@
   .err { color:var(--no); }
   /* replayed board: every category as the player saw it */
   .board { margin:6px 0 4px; border-left:1px solid var(--line); padding-left:10px; }
-  .brow { display:grid; grid-template-columns:70px 1fr 70px; gap:8px; font-size:13px; padding:2px 0; }
+  .brow { display:grid; grid-template-columns:80px 1fr 70px; gap:8px; font-size:13px; padding:2px 6px; }
   .brow .st { font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
   .brow.found .st, .brow.found .m { color:var(--hit); } .brow.partial .st { color:var(--splash); } .brow.blank { color:var(--dim); }
   .brow .sz { text-align:right; color:var(--dim); }
-  .brow.changed .m { font-weight:500; }
+  .brow.changed { background:rgba(226,195,91,.10); box-shadow:inset 3px 0 0 #e2c35b; }
+  .brow.changed .st { font-weight:500; }
   .brow mark { background:#e2c35b; color:#2a2108; padding:0 2px; }
   .stagehead { font-size:13px; color:var(--dim); }
 </style>
@@ -198,7 +199,7 @@ for (const id of ["nShow", "nKind"]) $(id).addEventListener("input", renderNotes
 
 function boardHtml(stage, onlyChanged) {
   const rows = stage.board.filter((b) => !onlyChanged || b.changed);
-  return `<div class="board">${rows.map((b) => `<div class="brow ${b.state}${b.changed ? " changed" : ""}"><span class="st">${b.state === "found" ? (b.changed ? "new hit" : "found") : b.state === "partial" ? (b.changed ? "filled" : "partial") : "blank"}</span>
+  return `<div class="board">${rows.map((b) => `<div class="brow ${b.state}${b.changed ? " changed" : ""}"><span class="st">${b.state === "found" ? (b.changed ? "new hit" : "found") : b.state === "partial" ? (b.changed ? "new words" : "partial") : "blank"}</span>
     <span class="m">${b.parts.map((p) => (p.s === "new" ? "<mark>" + esc(p.t) + "</mark>" : esc(p.t))).join("")}</span><span class="sz">${b.size ?? ""}</span></div>`).join("") || '<span class="dim small">no change</span>'}</div>`;
 }
 const stageSummary = (s) => `${s.found} found · ${s.partial} partly filled · ${s.blank} blank`;
@@ -217,8 +218,8 @@ function detailHtml(g) {
   h += `<h3>Guesses</h3>`;
   h += g.guesses.map((x, i) => {
     const st = stages && stages[i + 1];
-    const board = st ? `<div class="stagehead">After this guess: ${stageSummary(st)}${st.newWords.length ? " · filled in: " + st.newWords.map(esc).join(", ") : ""}</div>
-      ${boardHtml(st, true)}<details><summary>Whole board after this guess</summary>${boardHtml(st)}</details>` : "";
+    const board = st ? `<div class="stagehead">Board after this guess (highlighted = new this round): ${stageSummary(st)}${st.newWords.length ? " · filled in: " + st.newWords.map(esc).join(", ") : ""}</div>
+      ${boardHtml(st)}` : "";
     const head = `<b>${esc(x.guess)}</b> <span class="badge b-${esc(x.result)}">${esc(x.result)}</span> <span class="dim small">${x.seconds_in != null ? x.seconds_in + " s in" : ""}</span>`;
     if (x.result === "hint") return `<div class="guess"><span class="n">${x.n}</span><div>${head}<div>Revealed: <b>${esc(x.revealed)}</b></div>${board}</div></div>`;
     if (x.result === "sunk") return `<div class="guess"><span class="n">${x.n}</span><div>${head}</div></div>`;
