@@ -32,6 +32,10 @@
   .cat.hit .name { color:var(--hit); }
   .cat.splash .name { color:var(--splash); }
   .cat.blank .name { color:var(--miss); }
+  /* hint picking: hidden categories become buttons */
+  button.cat.pick { width:100%; text-align:left; font:inherit; letter-spacing:normal; text-transform:none; background:none; border:0; border-bottom:1px solid var(--line); border-left:3px solid var(--sand); color:inherit; padding:10px 8px; cursor:pointer; }
+  button.cat.pick:hover, button.cat.pick:focus-visible { background:var(--panel); outline:1px solid var(--sand); outline-offset:-1px; }
+  .picknote { color:var(--sand); padding:14px 0 6px; font-size:15px; }
   .newtag { display:inline-block; padding:1px 7px; border:1px solid currentColor; font-size:11px; font-weight:500; line-height:1.4; letter-spacing:.12em; text-transform:uppercase; vertical-align:.15em; }
   .cat.new { animation: reveal 1.2s ease-out; }
   @keyframes reveal { from { opacity:0; } }
@@ -174,7 +178,7 @@
   </div>
   <div class="msg" id="msg" role="status"></div>
   <div class="acts" id="acts">
-    <button id="hintBtn" disabled title="Unlocks after three probes in a row that find nothing new. Costs a probe."><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="10" cy="10" r="7.500"/><circle cx="10" cy="10" r="3"/><path d="M10 2.500V7M10 13v4.500M2.500 10H7M13 10h4.500"/></svg><span>Hint</span></button>
+    <button id="hintBtn" disabled title="Unlocks after three probes in a row that find nothing new. Then choose a hidden category to reveal. Costs a probe."><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="10" cy="10" r="7.500"/><circle cx="10" cy="10" r="3"/><path d="M10 2.500V7M10 13v4.500M2.500 10H7M13 10h4.500"/></svg><span id="hintLabel">Hint</span></button>
     <button id="giveBtn"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M5 18V2.500M5 3.500h10l-2.500 3.500L15 10.500H5"/></svg><span>Give up</span></button>
   </div>
   </div>
@@ -203,7 +207,7 @@
        A category it shares outright, or one whose words are all filled in, is a <b>hit</b>. Filling in words is a
        <b>splash</b>. Sharing no word is a <b>miss</b>.
        A probe that only re-finds what you know is <b>already charted</b>. Guess the article itself to <b>sink</b> it.
-       A hint unlocks after three probes in a row that find nothing new.</p>
+       A hint unlocks after three probes in a row that find nothing new: choose which hidden category it reveals.</p>
     <p><b>People mode</b>: the answer is a person and every guess must be a person. Each guess is also compared on five profile
        tiles. Green is a hit, yellow a splash. <b>Born</b> and <b>died</b>: the same decade is a hit, the same century a splash,
        and an arrow says whether the answer is later (↑) or earlier (↓) than your guess. Dates known only roughly
@@ -364,6 +368,7 @@ function classify(guessCats) {
 async function probe(title) {
   if (!G || G.over) return;
   const game = G, stale = () => G !== game || game.over;   // the puzzle ended or changed while Wikipedia was answering
+  G.picking = false;   // a new probe ends hint picking
   setMsg("Probing <b>" + esc(title) + "</b>…");
   let art;
   try { art = await fetchArticle(title); } catch (e) { return stale() ? undefined : setMsg("Wikipedia lookup failed: " + esc(e.message)); }
@@ -419,15 +424,27 @@ async function probe(title) {
   render();
 }
 
+// The hint lets the player choose which hidden category to reveal: the first click enters pick mode,
+// a click on a hidden category reveals it. Clicking Hint again, or Escape, cancels.
 function hint() {
-  if (!G || G.over || G.dry < 3) return;
-  const hidden = G.cats.filter((c) => !c.revealed).sort((a, b) => (b.size || 0) - (a.size || 0));
-  if (!hidden.length) return setMsg("Every category is already revealed.");
-  G.cats.forEach((c) => (c.fresh = false));
-  hidden[0].revealed = true; hidden[0].fresh = true; G.dry = 0;
-  learn(wordsOf(hidden[0].name));   // its words fill in elsewhere too
-  G.probes.push({ title: "Hint", kind: "hint", emoji: "💡", what: "Revealed “" + hidden[0].name + "”" });
-  setMsg("Hint used: one category revealed."); render();
+  if (!G || G.over) return;
+  if (G.picking) return cancelPick();
+  if (G.dry < 3) return;
+  if (!G.cats.some((c) => !c.revealed)) return setMsg("Every category is already revealed.");
+  G.picking = true;
+  setMsg("Choose a hidden category below to reveal it. This costs a probe. Click Hint again to cancel.");
+  render();
+  $("boardHead").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function cancelPick() { if (!G || !G.picking) return; G.picking = false; setMsg(""); render(); }
+function revealPicked(c) {
+  if (!G || !G.picking || c.revealed) return;
+  G.picking = false;
+  G.cats.forEach((x) => (x.fresh = false));
+  c.revealed = true; c.fresh = true; G.dry = 0;
+  learn(wordsOf(c.name));   // its words fill in elsewhere too
+  G.probes.push({ title: "Hint", kind: "hint", emoji: "💡", what: "Revealed “" + c.name + "”" });
+  setMsg("Hint used: “" + esc(c.name) + "” revealed."); render();
 }
 
 function finish(won) {
@@ -516,14 +533,20 @@ function render() {
   blank.sort((a, b) => (a.size || 0) - (b.size || 0));
   let h = "";
   for (const c of found) h += `<div class="cat hit${c.fresh ? " new" : ""}"><span class="tag">${mark("hit")}</span><span class="name">${esc(c.name)}${newTag(c)}</span><span class="size">${fmt(c.size)}</span></div>`;
-  for (const c of partial) h += `<div class="cat splash${c.fresh ? " new" : ""}"><span class="tag">${mark("splash")}</span><span class="name">${esc(maskOf(c))}${newTag(c)}</span><span class="size">${fmt(c.size)}</span></div>`;
-  for (const c of blank) h += `<div class="cat blank"><span class="tag">${mark("blank")}</span><span class="name">${esc(maskOf(c))}</span><span class="size">${fmt(c.size)}</span></div>`;
+  const row = (c, cls, tag, extra) => G.picking
+    ? `<button type="button" class="cat pick ${cls}" data-i="${G.cats.indexOf(c)}" aria-label="Reveal ${esc(maskOf(c))}, ${fmt(c.size)}"><span class="tag">${mark(tag)}</span><span class="name">${esc(maskOf(c))}</span><span class="size">${fmt(c.size)}</span></button>`
+    : `<div class="cat ${cls}${c.fresh ? " new" : ""}"><span class="tag">${mark(tag)}</span><span class="name">${esc(maskOf(c))}${extra}</span><span class="size">${fmt(c.size)}</span></div>`;
+  if (G.picking) h += '<div class="picknote">Pick a hidden category to reveal (Hint again or Esc to cancel):</div>';
+  for (const c of partial) h += row(c, "splash", "splash", newTag(c));
+  for (const c of blank) h += row(c, "blank", "blank", "");
   $("board").innerHTML = h;
+  $("board").classList.toggle("picking", !!G.picking);
+  $("hintLabel").textContent = G.picking ? "Cancel" : "Hint";
   if (G.person) renderProfile();
   $("boardHead").textContent = G.over ? "All categories" : "Categories (" + found.length + " of " + G.cats.length + " found)";
   $("log").innerHTML = G.probes.length ? G.probes.map((p, i) => `<div class="probe"><span class="n">${i + 1}</span><span class="icon">${mark(p.kind)}</span><span class="body"><b>${esc(p.title)}</b> <span class="what ${p.kind}">${esc(p.what)}</span>${p.chips ? '<div class="pchips">' + p.chips.map((c) => `<span class="pchip ${c.st}">${esc(c.t)}</span>${c.note ? `<span class="pnote">${esc(c.note)}</span>` : ""}`).join("") + "</div>" : ""}${catList(p, i === G.probes.length - 1)}</span></div>`).join("")
     : '<div class="empty">No probes yet. Guess any Wikipedia article.</div>';
-  $("hintBtn").disabled = G.over || G.dry < 3;
+  $("hintBtn").disabled = G.over || (G.dry < 3 && !G.picking);
   $("giveBtn").disabled = G.over;
   renderMissed();
 }
@@ -684,12 +707,13 @@ function newRandom() {
 $("randBtn").onclick = newRandom;
 $("archBtn").onclick = () => { $("archBox").hidden = !$("archBox").hidden; };
 $("hintBtn").onclick = hint;
+$("board").addEventListener("click", (e) => { const b = e.target.closest(".pick"); if (b && G) revealPicked(G.cats[+b.dataset.i]); });
 $("giveBtn").onclick = () => { if (G && !G.over && confirm("Give up and see the answer?")) finish(false); };
 $("optStart").onchange = () => { if (G && !G.over) newGame(G.n, G.label); };   // once a puzzle is over, applies from the next one
 const labelLog = () => { $("logLabel").textContent = $("logBox").hidden ? "Log" + (G && G.probes.length ? " (" + G.probes.length + ")" : "") : "Hide log"; };
 function showLog(open) { $("logBox").hidden = !open; document.body.classList.toggle("log-open", open); $("missBtn").setAttribute("aria-expanded", open); labelLog(); }
 $("missBtn").onclick = () => showLog($("logBox").hidden);
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("logBox").hidden && !$("drop").innerHTML) showLog(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && G && G.picking) return cancelPick(); if (e.key === "Escape" && !$("logBox").hidden && !$("drop").innerHTML) showLog(false); });
 const wide = matchMedia("(min-width:1080px)"); showLog(wide.matches); wide.addEventListener("change", (e) => showLog(e.matches));   // open from the start where there is room beside the game
 function setOver(over) { document.body.classList.toggle("over", over);  $("q").parentElement.hidden = over; $("after").hidden = !over; $("hintBtn").hidden = $("giveBtn").hidden = over; if (!over) $("archBox").hidden = true; }
 $("missBox").addEventListener("toggle", (e) => { const t = e.target.dataset && e.target.dataset.theme; if (t) e.target.open ? openThemes.add(t) : openThemes.delete(t); }, true);
