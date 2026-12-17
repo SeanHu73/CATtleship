@@ -91,7 +91,6 @@
   .acts button, .logbtn { display:inline-flex; flex-direction:column; align-items:center; gap:6px; border:0; padding:6px 4px; font-size:12px; white-space:nowrap; }
   .acts button:hover:not(:disabled), .logbtn:hover { color:var(--sand); }
   .ic { display:block; width:28px; height:28px; }
-  #after .acts { justify-content:center; gap:44px; margin-top:20px; }
   .level { color:var(--dim); font-size:15px; margin-top:14px; }
   main { padding-bottom:104px; }
   body.over .msg:empty { display:none; }
@@ -108,21 +107,14 @@
   .drawer { position:fixed; left:0; right:0; bottom:0; z-index:20; height:66vh; overflow:auto; background:var(--panel);
             border-top:1px solid var(--line); border-bottom:80px solid var(--panel); padding:20px; font-size:15px; }
   .drawer h2 { margin:0; }
-  .dtabs { display:flex; gap:0; margin:-4px 0 14px; border-bottom:1px solid var(--line); }
-  .dtabs button { border:0; border-bottom:2px solid transparent; padding:8px 14px; color:var(--dim); }
-  .dtabs button[aria-selected="true"] { color:var(--text); border-bottom-color:var(--sand); }
-  .wikihead { display:flex; justify-content:space-between; gap:10px; align-items:baseline; margin-bottom:8px; }
-  #wikiFrame { width:100%; height:calc(66vh - 140px); border:1px solid var(--line); background:#fff; }
-  @media (min-width:1080px) { #wikiFrame { height:calc(100vh - 210px); } }
   .drawer h3 { font:400 13px var(--body); letter-spacing:.18em; text-transform:uppercase; color:var(--dim); margin:22px 0 4px; }
   .drawer .note { color:var(--dim); margin:6px 0 8px; }
   .drawer #missBox details { margin:0; border-top:1px solid var(--line); padding:8px 0; font-size:15px; }
   @media (max-width:1079px) { body.log-open main { padding-bottom:68vh; } }
-  /* PC: the game fills the width left of the docked log */
+  /* PC: the game fills the width; the log opens as a panel on the right */
   @media (min-width:1080px) {
     :root { --log:clamp(360px, 30vw, 560px); --gut:clamp(40px, 4.500vw, 96px); }
     body { font-size:clamp(18px, 1.350vw, 23px); }
-    body.log-open { padding-right:var(--log); }
     main { max-width:none; min-height:100vh; padding:clamp(28px, 4.500vh, 56px) var(--gut) 40px; display:flex; flex-direction:column; }
     header { margin-bottom:clamp(24px, 4.500vh, 52px); }
     h1 { font-size:clamp(64px, 6.600vw, 124px); }
@@ -141,17 +133,34 @@
     .foot { margin-top:auto; padding-top:36px; display:flex; justify-content:space-between; align-items:flex-start; gap:32px; }
     .foot details { margin:0; max-width:75ch; }
     .foot .level { margin:0; white-space:nowrap; }
-    body:not(.log-open) .foot { padding-right:80px; }
+    .foot { padding-right:200px; }
     .drawer { left:auto; top:0; width:var(--log); height:auto; border-top:0; border-left:1px solid var(--line); border-bottom-width:88px; padding:clamp(28px, 4.500vh, 56px) 28px 20px; font-size:clamp(16px, 1.150vw, 19px); }
     .drawer .probe .what, .drawer .probe details, .drawer .chip, .drawer #missBox details { font-size:.92em; }
-    .logbtn { display:none; }   /* the log is always open beside the game */
     .notebtn { right:20px; font-size:13px; }
-    body.log-open .notebtn { right:calc(var(--log) + 20px); }
-    body.log-open .notebox { right:calc(var(--log) + 20px); }
+    .logbtn { right:110px; }
+    .drawer { box-shadow:-12px 0 30px rgba(0,0,0,.35); }
   }
-  .win { text-align:center; margin-top:24px; padding:24px 16px; background:var(--panel); border:1px solid var(--line); }
-  .win .big { font:400 26px/1.3 var(--stencil); letter-spacing:.06em; text-transform:uppercase; margin-bottom:4px; }
-  .grid { font-size:22px; letter-spacing:2px; margin:12px 0; word-break:break-all; }
+  /* header toolbar: random puzzle and archive, top right */
+  header { position:relative; }
+  .tools { position:absolute; top:0; right:0; display:flex; gap:20px; }
+  .tools > button { display:inline-flex; flex-direction:column; align-items:center; gap:6px; border:0; padding:6px 4px; font-size:12px; white-space:nowrap; background:none; }
+  .tools > button:hover { color:var(--sand); }
+  #archBox { position:absolute; top:100%; right:0; z-index:25; width:min(560px, 92vw); max-height:60vh; overflow:auto; margin-top:8px; padding:6px 16px 14px; text-align:left; background:var(--panel); border:1px solid var(--line); font-size:15px; }
+  @media (max-width:760px) { .tools { position:static; justify-content:center; margin-top:14px; } #archBox { left:50%; right:auto; transform:translateX(-50%); } }
+  /* the answer, when the game ends: banner, picture, then the article */
+  .answer { margin-top:24px; background:#1d2530; border:1px solid var(--line); }
+  .banner { display:flex; align-items:center; gap:18px; padding:14px 24px; color:#1b2430; }
+  .banner.won { background:#6fbf8e; } .banner.lost { background:#e4716c; }
+  .bmark { flex:none; display:grid; place-items:center; width:54px; height:54px; border-radius:50%; background:#1b2430; color:#eef0f2; font:500 26px/1 var(--body); }
+  .banner .title { font:400 clamp(30px, 4.200vw, 60px)/1.05 var(--stencil); letter-spacing:.02em; overflow-wrap:anywhere; }
+  .banner .bsub { font-size:15px; font-weight:400; color:#1b2430; opacity:.8; margin-top:2px; }
+  .pic { text-align:center; padding:24px 16px 4px; }
+  .pic img { max-width:min(100%, 560px); max-height:480px; border:6px solid #e9e4d8; background:#e9e4d8; }
+  .pic .wlink { display:block; margin-top:10px; }
+  .article { max-width:78ch; max-height:65vh; overflow:auto; margin:10px auto 0; padding:8px 28px 28px; line-height:1.75; }
+  .article p { margin:0 0 1em; }
+  .article h3 { font:400 20px var(--stencil); letter-spacing:.08em; text-transform:uppercase; margin:1.4em 0 .4em; color:var(--sand); }
+  .article h4 { font-weight:500; margin:1.2em 0 .3em; }
   a { color:var(--sand); text-underline-offset:3px; }
   details { margin-top:34px; color:var(--dim); font-size:15px; }
   details label { display:block; margin:8px 0; }
@@ -185,6 +194,11 @@
   <header>
     <h1 aria-label="Cattleship"><span>CAT</span>TLESHIP</h1>
     <div class="modes" role="group" aria-label="Mode"><button data-mode="people">People</button><button data-mode="all">Everything</button></div>
+    <div class="tools">
+      <button id="randBtn" title="Start a random puzzle you have not played"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2.500 6H6l7 8h4M2.500 14H6l7-8h4M15 3.500L17.500 6 15 8.500M15 11.500l2.500 2.500-2.500 2.500"/></svg><span>Random puzzle</span></button>
+      <button id="archBtn" aria-controls="archBox"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M3 4h14v4H3zM4.500 8v9h11V8M8 11h4"/></svg><span id="archLabel">Archive</span></button>
+      <div class="panel" id="archBox" hidden></div>
+    </div>
   </header>
 
   <div class="top">
@@ -199,14 +213,6 @@
   </div>
   </div>
   <div id="winBox"></div>
-  <div id="after" hidden>
-    <div class="acts">
-      <button id="randBtn"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2.500 6H6l7 8h4M2.500 14H6l7-8h4M15 3.500L17.500 6 15 8.500M15 11.500l2.500 2.500-2.500 2.500"/></svg><span>Random puzzle</span></button>
-      <button id="archBtn"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M3 4h14v4H3zM4.500 8v9h11V8M8 11h4"/></svg><span id="archLabel">Archive</span></button>
-    </div>
-    <div class="panel" id="archBox" hidden></div>
-  </div>
-
   <div id="profBox" hidden>
     <h2>Profile</h2>
     <div class="profile" id="profile"></div>
@@ -251,12 +257,6 @@
 </aside>
 <button class="logbtn" id="missBtn" aria-expanded="false" aria-controls="logBox"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M4 3h12v14H4zM7 7h6M7 10h6M7 13h4"/></svg><span id="logLabel">Log</span></button>
 <aside class="drawer" id="logBox" aria-label="Log" hidden>
-  <div class="dtabs" id="dtabs" role="tablist" hidden><button type="button" role="tab" data-tab="wiki" id="tabWiki">Article</button><button type="button" role="tab" data-tab="log" id="tabLog">Log</button></div>
-  <section id="wikiPane" hidden>
-    <div class="wikihead"><b id="wikiTitle"></b> <a id="wikiLink" target="_blank" rel="noopener">Open on Wikipedia ↗</a></div>
-    <iframe id="wikiFrame" title="Wikipedia article" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
-    <div class="note" id="wikiMsg"></div>
-  </section>
   <section id="logPane">
   <h2>Log</h2>
   <h3>Your probes</h3>
@@ -339,7 +339,6 @@ async function newGame(n, label) {
   const seq = ++loadSeq;
   G = null; $("q").disabled = true; clearGuess(); $("q").placeholder = "Loading puzzle…";
   setOver(false); $("winBox").innerHTML = ""; $("board").innerHTML = ""; setMsg("");
-  $("dtabs").hidden = true; showTab("log"); $("wikiFrame").removeAttribute("srcdoc");
   $("log").innerHTML = '<div class="empty">No probes yet. Guess any Wikipedia article.</div>';
   $("levelBox").hidden = true; $("profBox").hidden = true;
   try {
@@ -483,21 +482,16 @@ function finish(won) {
   G.over = true; setOver(true); $("q").disabled = true; $("drop").innerHTML = "";
   G.cats.forEach((c) => { c.fresh = false; c.revealed = true; });
   if (!won) G.probes.push({ title: "Gave up", kind: "quit", emoji: "🏳️", what: "" });
-  const grid = G.probes.map((p) => p.emoji).join("");
   addToArchive(won);
   logGame(won ? "won" : "gave up");
   const count = G.probes.length - (won ? 0 : 1);
-  const share = "Cattleship " + G.label + "\n" + (won ? count + " probe" + (count === 1 ? "" : "s") : "Not sunk") + "\n" + grid;
-  const url = "https://en.wikipedia.org/wiki/" + encodeURIComponent(G.answer.title.replace(/ /g, "_"));
-  $("winBox").innerHTML = `<div class="panel win"><div class="big">${won ? "Sunk in " + count + " probe" + (count === 1 ? "" : "s") + "!" : "The answer was"}</div>
-    <div><a href="${url}" target="_blank" rel="noopener">${esc(G.answer.title)}</a></div>
-    <div class="grid">${grid}</div><button class="primary" id="shareBtn">Copy result</button> <button id="readBtn">Read the article</button></div>`;
-  $("readBtn").onclick = () => { showLog(true); showTab("wiki"); };
+  $("winBox").innerHTML = `<div class="answer"><div class="banner ${won ? "won" : "lost"}"><span class="bmark" aria-hidden="true">${won ? "✓" : "✕"}</span>
+    <div><div class="title">${esc(G.answer.title)}</div><div class="bsub">${won ? "Sunk in " + count + " probe" + (count === 1 ? "" : "s") : "You gave up"} · puzzle ${esc(G.label)}</div></div></div>
+    <div class="pic" id="artPic"></div><div class="article" id="article"><p class="note">Loading the article…</p></div></div>`;
   loadArticle(G.answer.title);
-  $("dtabs").hidden = false;
-  showTab(wide.matches ? "wiki" : "log");   // where the panel is docked, show the article straight away
-  $("shareBtn").onclick = () => navigator.clipboard.writeText(share).then(() => ($("shareBtn").textContent = "Copied"), () => ($("shareBtn").textContent = "Copy failed"));
+  showLog(false);
   setMsg(""); render();
+  $("winBox").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // ---------- rendering ----------
@@ -657,27 +651,37 @@ function renderProfile() {
   }).join("");
 }
 
-// ---------- the answer's Wikipedia article, shown beside the game when it ends ----------
-// The article's HTML comes from Wikipedia's API and is shown in a sandboxed frame (no scripts); links open in a new tab.
-function showTab(tab) {
-  $("wikiPane").hidden = tab !== "wiki"; $("logPane").hidden = tab !== "log";
-  $("tabWiki").setAttribute("aria-selected", tab === "wiki"); $("tabLog").setAttribute("aria-selected", tab === "log");
-}
+// ---------- the answer's Wikipedia article, shown under the answer when the game ends ----------
+// The picture comes from the page summary and the text from the plain-text extract, so it is shown in the game's own style.
+const SKIP_SECTIONS = /^(see also|references|notes|notes and references|citations|sources|footnotes|bibliography|further reading|external links|works cited|explanatory notes)$/i;
 async function loadArticle(title) {
-  const slug = encodeURIComponent(title.replace(/ /g, "_"));
-  $("wikiTitle").textContent = title; $("wikiLink").href = "https://en.wikipedia.org/wiki/" + slug;
-  $("wikiMsg").textContent = "Loading the article…";
+  const slug = encodeURIComponent(title.replace(/ /g, "_")), url = "https://en.wikipedia.org/wiki/" + slug;
+  const link = `<a class="wlink" href="${url}" target="_blank" rel="noopener">Open Wikipedia ↗</a>`;
   try {
-    const res = await fetch("https://en.wikipedia.org/api/rest_v1/page/html/" + slug);
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    let html = await res.text();
+    const [sum, full] = await Promise.all([
+      fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + slug).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      api({ action: "query", prop: "extracts", explaintext: "1", exsectionformat: "wiki", titles: title, redirects: "1" }),
+    ]);
     if (!G || G.answer.title !== title) return;
-    const head = '<base href="https://en.wikipedia.org/wiki/" target="_blank"><style>body{margin:0 auto;padding:12px 16px;max-width:820px;font:15px/1.6 sans-serif;color:#202122;background:#fff}img{max-width:100%;height:auto}</style>';
-    html = html.replace(/<head[^>]*>/i, (m) => m + head);
-    $("wikiFrame").srcdoc = html; $("wikiMsg").textContent = "";
-  } catch (e) { $("wikiMsg").innerHTML = 'Could not load the article here. <a href="' + $("wikiLink").href + '" target="_blank" rel="noopener">Open it on Wikipedia</a>.'; }
+    // a sharper picture than the small thumbnail: Wikimedia only serves standard widths, so ask for 960px, or the
+    // original when it is smaller; if that fails, fall back to the thumbnail
+    const thumb = sum && sum.thumbnail && sum.thumbnail.source, orig = sum && sum.originalimage;
+    const img = orig && orig.width <= 960 ? orig.source : thumb ? thumb.replace(/\/\d+px-/, "/960px-") : null;
+    $("artPic").innerHTML = (img ? `<img src="${img}" alt="${esc(title)}">` : "") + link;
+    const el = $("artPic").querySelector("img");
+    if (el && thumb) el.onerror = () => { el.onerror = null; el.src = thumb; };
+    const text = (full.query.pages[0] || {}).extract || "";
+    let html = "", skipping = false;
+    for (const line of text.split("\n")) {
+      const h = line.match(/^(==+)\s*(.*?)\s*==+$/);
+      if (h) { if (h[1].length === 2) skipping = SKIP_SECTIONS.test(h[2]); if (!skipping && h[2]) html += h[1].length === 2 ? `<h3>${esc(h[2])}</h3>` : `<h4>${esc(h[2])}</h4>`; continue; }
+      if (!skipping && line.trim()) html += `<p>${esc(line.trim())}</p>`;
+    }
+    $("article").innerHTML = html || `<p class="note">Wikipedia has no text for this article.</p>`;
+  } catch (e) {
+    if (G && G.answer.title === title) { $("artPic").innerHTML = link; $("article").innerHTML = '<p class="note">Could not load the article here.</p>'; }
+  }
 }
-$("tabWiki").onclick = () => showTab("wiki"); $("tabLog").onclick = () => showTab("log");
 
 // ---------- autocomplete ----------
 let opts = [], optsFor = "", sel = -1, sugSeq = 0, timer = null;   // optsFor: the typed text that opts belongs to
@@ -859,8 +863,9 @@ function newRandom() {
   const n = pool[Math.floor(Math.random() * pool.length)];
   newGame(n, "#" + (n + 1));
 }
-$("randBtn").onclick = newRandom;
-$("archBtn").onclick = () => { $("archBox").hidden = !$("archBox").hidden; };
+$("randBtn").onclick = () => { if (G && !G.over && G.probes.length && !confirm("Start a new puzzle? This one will be left unfinished.")) return; newRandom(); };
+$("archBtn").onclick = (e) => { e.stopPropagation(); $("archBox").hidden = !$("archBox").hidden; };
+document.addEventListener("click", (e) => { if (!$("archBox").hidden && !e.target.closest("#archBox")) $("archBox").hidden = true; });
 $("hintBtn").onclick = hint;
 $("logDl").onclick = downloadLog;
 resendUnsent();
@@ -874,8 +879,8 @@ $("missBtn").onclick = () => showLog($("logBox").hidden);
 $("noteBtn").onclick = () => ($("noteBox").hidden ? openNote() : closeNote());
 $("noteSave").onclick = saveNote; $("noteCancel").onclick = closeNote;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("noteBox").hidden) return closeNote(); if (e.key === "Escape" && G && G.picking) return cancelPick(); if (e.key === "Escape" && !$("logBox").hidden && !$("drop").innerHTML) showLog(false); });
-const wide = matchMedia("(min-width:1080px)"); showLog(wide.matches); wide.addEventListener("change", (e) => showLog(e.matches));   // open from the start where there is room beside the game
-function setOver(over) { document.body.classList.toggle("over", over);  $("q").parentElement.hidden = over; $("after").hidden = !over; $("hintBtn").hidden = $("giveBtn").hidden = over; if (!over) $("archBox").hidden = true; }
+showLog(false);   // the log opens from its button, on every screen size
+function setOver(over) { document.body.classList.toggle("over", over);  $("q").parentElement.hidden = over; $("hintBtn").hidden = $("giveBtn").hidden = over; $("archBox").hidden = true; }
 $("missBox").addEventListener("toggle", (e) => { const t = e.target.dataset && e.target.dataset.theme; if (t) e.target.open ? openThemes.add(t) : openThemes.delete(t); }, true);
 const qn = new URLSearchParams(location.search).get("n");
 if (Number.isInteger(+qn) && +qn >= 1 && !isArchived(+qn - 1)) {
