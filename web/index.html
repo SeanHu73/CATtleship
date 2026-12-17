@@ -268,6 +268,7 @@
 
 <script src="answers.js"></script>
 <script src="leak.js"></script>
+<script src="board.js"></script>
 <script src="people.js"></script>
 <script src="people_bank.js"></script>
 <script>
@@ -276,15 +277,7 @@ const LEVELS = { E: "Easy", M: "Medium", T: "Tricky", H: "Hard", V: "Very hard" 
 // ---------- word masking (Wordle for category names) ----------
 // Every hidden category shows as a masked template from the start. Any meaningful word in a probe's categories fills in
 // wherever it occurs in the answer's categories. Filler words are never masked.
-const FILLER = new Set(["of", "the", "in", "and", "from", "by", "to", "for", "a", "an", "at", "on", "with", "or", "as", "de", "del", "la", "le", "von", "van", "der"]);
-const wordKey = (w) => w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-// "20th-century Argentine essayists" -> words "20th", "century", "Argentine", "essayists"; the hyphen and spaces stay as they are
-function tokenize(name) {
-  return [...name.matchAll(/[\p{L}\p{N}'’]+|[^\p{L}\p{N}'’]+/gu)].map(([t]) =>
-    /[\p{L}\p{N}]/u.test(t) && !FILLER.has(wordKey(t)) ? { t, w: true, key: wordKey(t) } : { t, w: false });
-}
-const wordsOf = (name) => tokenize(name).filter((x) => x.w).map((x) => x.key);
-const MASK = "___";
+// FILLER, MASK, wordKey, tokenize and wordsOf come from board.js.
 function maskOf(c) { return c.toks.map((x) => (!x.w || G.words.has(x.key) ? x.t : MASK)).join(""); }
 const knownCount = (c) => c.toks.filter((x) => x.w && G.words.has(x.key)).length;
 const wordCount = (c) => c.toks.filter((x) => x.w).length;

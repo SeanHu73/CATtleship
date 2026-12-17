@@ -48,6 +48,15 @@
   .note.resolved { opacity:.55; border-left-color:var(--line); }
   .notebody { white-space:pre-wrap; }
   .err { color:var(--no); }
+  /* replayed board: every category as the player saw it */
+  .board { margin:6px 0 4px; border-left:1px solid var(--line); padding-left:10px; }
+  .brow { display:grid; grid-template-columns:70px 1fr 70px; gap:8px; font-size:13px; padding:2px 0; }
+  .brow .st { font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+  .brow.found .st, .brow.found .m { color:var(--hit); } .brow.partial .st { color:var(--splash); } .brow.blank { color:var(--dim); }
+  .brow .sz { text-align:right; color:var(--dim); }
+  .brow.changed .m { font-weight:500; }
+  .brow mark { background:#e2c35b; color:#2a2108; padding:0 2px; }
+  .stagehead { font-size:13px; color:var(--dim); }
 </style>
 </head>
 <body>
@@ -90,6 +99,7 @@
 </main>
 
 <script src="leak.js"></script>
+<script src="board.js"></script>
 <script>
 // Admin page: reads the game log from Supabase. The page is public; the data is not: it needs the private admin key,
 // which comes in the link (admin.html#key=...) and is then kept in this browser. Only the key's hash is in the database.
@@ -186,6 +196,12 @@ document.addEventListener("click", (e) => {
 for (const id of ["gSearch", "gPlayer", "gMode", "gResult", "gNotes"]) $(id).addEventListener("input", renderGames);
 for (const id of ["nShow", "nKind"]) $(id).addEventListener("input", renderNotes);
 
+function boardHtml(stage, onlyChanged) {
+  const rows = stage.board.filter((b) => !onlyChanged || b.changed);
+  return `<div class="board">${rows.map((b) => `<div class="brow ${b.state}${b.changed ? " changed" : ""}"><span class="st">${b.state === "found" ? (b.changed ? "new hit" : "found") : b.state === "partial" ? (b.changed ? "filled" : "partial") : "blank"}</span>
+    <span class="m">${b.parts.map((p) => (p.s === "new" ? "<mark>" + esc(p.t) + "</mark>" : esc(p.t))).join("")}</span><span class="sz">${b.size ?? ""}</span></div>`).join("") || '<span class="dim small">no change</span>'}</div>`;
+}
+const stageSummary = (s) => `${s.found} found · ${s.partial} partly filled · ${s.blank} blank`;
 const chips = (list, cls) => (list && list.length ? `<div class="chips">${list.map((c) => `<span class="chip ${cls}">${esc(c)}</span>`).join("")}</div>` : '<span class="dim small">none</span>');
 function detailHtml(g) {
   const notes = notesFor(g);
@@ -196,10 +212,15 @@ function detailHtml(g) {
     h += `<div class="small dim">${cats.filter((c) => c.found).length} of ${cats.length} found by the player (filled), smallest first</div><div class="chips">` +
       cats.map((c) => `<span class="chip${c.found ? " found" : ""}" title="${c.size ?? "?"} articles">${esc(c.name)} <span class="dim">${c.size ?? ""}</span></span>`).join("") + "</div>";
   } else h += `<div class="small dim" id="ac${g.id}">Loading from Wikipedia (this game was recorded before categories were saved)…</div>`;
+  const stages = g.answer_categories && g.answer_categories.length ? replayBoard(g.answer_categories, g.guesses) : null;
+  if (stages) h += `<details><summary>Board before the first guess (${stageSummary(stages[0])})${g.answer_categories.fetched ? " · categories fetched from Wikipedia now, may differ slightly from what the player saw" : ""}</summary>${boardHtml(stages[0])}</details>`;
   h += `<h3>Guesses</h3>`;
-  h += g.guesses.map((x) => {
+  h += g.guesses.map((x, i) => {
+    const st = stages && stages[i + 1];
+    const board = st ? `<div class="stagehead">After this guess: ${stageSummary(st)}${st.newWords.length ? " · filled in: " + st.newWords.map(esc).join(", ") : ""}</div>
+      ${boardHtml(st, true)}<details><summary>Whole board after this guess</summary>${boardHtml(st)}</details>` : "";
     const head = `<b>${esc(x.guess)}</b> <span class="badge b-${esc(x.result)}">${esc(x.result)}</span> <span class="dim small">${x.seconds_in != null ? x.seconds_in + " s in" : ""}</span>`;
-    if (x.result === "hint") return `<div class="guess"><span class="n">${x.n}</span><div>${head}<div>Revealed: <b>${esc(x.revealed)}</b></div></div></div>`;
+    if (x.result === "hint") return `<div class="guess"><span class="n">${x.n}</span><div>${head}<div>Revealed: <b>${esc(x.revealed)}</b></div>${board}</div></div>`;
     if (x.result === "sunk") return `<div class="guess"><span class="n">${x.n}</span><div>${head}</div></div>`;
     const profile = x.profile && x.profile.length ? `<div><span class="lbl">Profile</span>${x.profile.map((t) => `<span class="pchip ${esc(t.result)}">${esc(t.tile)}</span>${t.note ? ` <span class="dim small">${esc(t.note)}</span>` : ""}`).join(" ")}</div>` : "";
     return `<div class="guess"><span class="n">${x.n}</span><div>${head}
@@ -210,6 +231,7 @@ function detailHtml(g) {
       <div><span class="lbl">Hit</span>${chips(x.hit_categories, "hit")}</div>
       <div><span class="lbl">Splash</span>${chips(x.splash_categories, "splash")}</div>
       <details><summary>Missed (${x.miss_categories.length})</summary>${chips(x.miss_categories, "miss")}</details>
+      ${board}
     </div></div>`;
   }).join("") || '<p class="dim">No guesses.</p>';
   return h;
@@ -225,7 +247,13 @@ async function loadAnswerCategories(g) {
       cont = d.continue || null;
     } while (cont);
     const names = leakFilter(g.answer, cats), hits = new Set(g.guesses.flatMap((x) => x.new_hits || []));
-    g.answer_categories = names.map((name) => ({ name, size: null, found: hits.has(name) }));
+    const sizes = {};
+    for (let i = 0; i < names.length; i += 50) {
+      const d = await (await fetch("https://en.wikipedia.org/w/api.php?" + new URLSearchParams({ format: "json", formatversion: "2", origin: "*", action: "query", prop: "categoryinfo", titles: names.slice(i, i + 50).map((n) => "Category:" + n).join("|") }))).json();
+      for (const p of d.query.pages) sizes[p.title.replace(/^Category:/, "")] = p.categoryinfo ? p.categoryinfo.pages : null;
+    }
+    g.answer_categories = names.map((name) => ({ name, size: sizes[name] ?? null, found: hits.has(name) }));
+    g.answer_categories.fetched = true;
   } catch (e) { g.answer_categories = []; }
   renderGames();
 }
