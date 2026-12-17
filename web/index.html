@@ -95,11 +95,25 @@
   .level { color:var(--dim); font-size:15px; margin-top:14px; }
   main { padding-bottom:104px; }
   body.over .msg:empty { display:none; }
-  .logbtn { position:fixed; right:14px; bottom:12px; z-index:21; min-width:76px; background:var(--panel); padding:8px 10px; }
+  .logbtn { position:fixed; right:100px; bottom:12px; z-index:21; min-width:76px; background:var(--panel); padding:8px 10px; }
+  .notebtn { position:fixed; right:14px; bottom:12px; z-index:22; min-width:76px; background:var(--panel); display:inline-flex; flex-direction:column; align-items:center; gap:6px; border:0; padding:8px 10px; font-size:12px; }
+  .notebtn:hover { color:var(--sand); }
+  .notebox { position:fixed; right:14px; bottom:84px; z-index:30; width:min(420px, calc(100vw - 28px)); background:var(--panel); border:1px solid var(--line); padding:16px 18px; font-size:15px; }
+  .notebox h3 { margin:0 0 4px; font:400 18px var(--stencil); letter-spacing:.1em; text-transform:uppercase; }
+  .notebox .note { color:var(--dim); font-size:14px; }
+  .notebox label { display:flex; gap:10px; align-items:center; margin:10px 0; } .notebox label select { flex:1; min-width:0; }
+  .notebox textarea { width:100%; font:300 15px var(--body); background:var(--bg); color:var(--text); border:1px solid var(--line); padding:8px; resize:vertical; }
+  .notebox .row { margin-top:10px; }
   /* the thick bottom border keeps a clear strip for the Log button */
   .drawer { position:fixed; left:0; right:0; bottom:0; z-index:20; height:66vh; overflow:auto; background:var(--panel);
             border-top:1px solid var(--line); border-bottom:80px solid var(--panel); padding:20px; font-size:15px; }
   .drawer h2 { margin:0; }
+  .dtabs { display:flex; gap:0; margin:-4px 0 14px; border-bottom:1px solid var(--line); }
+  .dtabs button { border:0; border-bottom:2px solid transparent; padding:8px 14px; color:var(--dim); }
+  .dtabs button[aria-selected="true"] { color:var(--text); border-bottom-color:var(--sand); }
+  .wikihead { display:flex; justify-content:space-between; gap:10px; align-items:baseline; margin-bottom:8px; }
+  #wikiFrame { width:100%; height:calc(66vh - 140px); border:1px solid var(--line); background:#fff; }
+  @media (min-width:1080px) { #wikiFrame { height:calc(100vh - 210px); } }
   .drawer h3 { font:400 13px var(--body); letter-spacing:.18em; text-transform:uppercase; color:var(--dim); margin:22px 0 4px; }
   .drawer .note { color:var(--dim); margin:6px 0 8px; }
   .drawer #missBox details { margin:0; border-top:1px solid var(--line); padding:8px 0; font-size:15px; }
@@ -130,8 +144,10 @@
     body:not(.log-open) .foot { padding-right:80px; }
     .drawer { left:auto; top:0; width:var(--log); height:auto; border-top:0; border-left:1px solid var(--line); border-bottom-width:88px; padding:clamp(28px, 4.500vh, 56px) 28px 20px; font-size:clamp(16px, 1.150vw, 19px); }
     .drawer .probe .what, .drawer .probe details, .drawer .chip, .drawer #missBox details { font-size:.92em; }
-    body:not(.log-open) .logbtn { background:none; }
-    .logbtn { right:20px; }
+    .logbtn { display:none; }   /* the log is always open beside the game */
+    .notebtn { right:20px; font-size:13px; }
+    body.log-open .notebtn { right:calc(var(--log) + 20px); }
+    body.log-open .notebox { right:calc(var(--log) + 20px); }
   }
   .win { text-align:center; margin-top:24px; padding:24px 16px; background:var(--panel); border:1px solid var(--line); }
   .win .big { font:400 26px/1.3 var(--stencil); letter-spacing:.06em; text-transform:uppercase; margin-bottom:4px; }
@@ -218,18 +234,36 @@
        (occupations, industries and birthplaces from <a href="https://pantheon.world" target="_blank" rel="noopener">MIT Pantheon</a>, CC BY-SA 4.0).</p>
     <label>Starting category:
       <select id="optStart"><option value="none" selected>none: start by guessing</option><option value="random">random</option><option value="mid">mid-sized (50–500 members)</option></select></label>
+    <p style="color:var(--dim);font-size:14px">Games and notes are recorded anonymously (no names) to improve the puzzles.</p>
     <p><button type="button" id="logDl">Download game log</button> <span id="logCount" style="color:var(--dim);font-size:14px"></span></p>
   </details>
   <div class="level" id="levelBox" hidden></div>
   </div>
 </main>
+<button class="notebtn" id="noteBtn" aria-controls="noteBox" title="Note an inconsistency, a correction or a design problem"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M4 16.500l1-4L13.500 4l3 3L8 15.500zM11.500 6l3 3"/></svg><span>Note</span></button>
+<aside class="notebox" id="noteBox" aria-label="Add a note" hidden>
+  <h3>Add a note</h3>
+  <div class="note" id="noteGame"></div>
+  <label>About <select id="noteAbout"></select></label>
+  <label>Type <select id="noteKind"><option value="inconsistency">Inconsistency</option><option value="correction">Correction</option><option value="splash rule">Splash rule</option><option value="design">Game design</option><option value="other">Other</option></select></label>
+  <textarea id="noteText" rows="5" maxlength="5000" placeholder="What did you notice? e.g. “Argentine communists should have splashed with Cuban communists”"></textarea>
+  <div class="row"><button type="button" class="primary" id="noteSave">Save note</button><button type="button" id="noteCancel">Cancel</button><span class="note" id="noteMsg" role="status"></span></div>
+</aside>
 <button class="logbtn" id="missBtn" aria-expanded="false" aria-controls="logBox"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M4 3h12v14H4zM7 7h6M7 10h6M7 13h4"/></svg><span id="logLabel">Log</span></button>
 <aside class="drawer" id="logBox" aria-label="Log" hidden>
+  <div class="dtabs" id="dtabs" role="tablist" hidden><button type="button" role="tab" data-tab="wiki" id="tabWiki">Article</button><button type="button" role="tab" data-tab="log" id="tabLog">Log</button></div>
+  <section id="wikiPane" hidden>
+    <div class="wikihead"><b id="wikiTitle"></b> <a id="wikiLink" target="_blank" rel="noopener">Open on Wikipedia ↗</a></div>
+    <iframe id="wikiFrame" title="Wikipedia article" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+    <div class="note" id="wikiMsg"></div>
+  </section>
+  <section id="logPane">
   <h2>Log</h2>
   <h3>Your probes</h3>
   <div id="log"><div class="empty">No probes yet.</div></div>
   <h3>Ruled out</h3>
   <div id="missBox"></div>
+  </section>
 </aside>
 
 <script src="answers.js"></script>
@@ -312,6 +346,7 @@ async function newGame(n, label) {
   const seq = ++loadSeq;
   G = null; $("q").disabled = true; clearGuess(); $("q").placeholder = "Loading puzzle…";
   setOver(false); $("winBox").innerHTML = ""; $("board").innerHTML = ""; setMsg("");
+  $("dtabs").hidden = true; showTab("log"); $("wikiFrame").removeAttribute("srcdoc");
   $("log").innerHTML = '<div class="empty">No probes yet. Guess any Wikipedia article.</div>';
   $("levelBox").hidden = true; $("profBox").hidden = true;
   try {
@@ -328,7 +363,7 @@ async function newGame(n, label) {
     let pool = cats;
     if ($("optStart").value === "mid") { const mid = cats.filter((c) => c.size >= 50 && c.size <= 500); if (mid.length) pool = mid; }
     if ($("optStart").value !== "none") pool[Math.floor(rand() * pool.length)].revealed = true;
-    G = { n, bankTitle: answer, label, answer: art, cats, probes: [], seen: new Set(), dry: 0, over: false, words: new Set(), startedAt: Date.now(), mode };
+    G = { n, bankTitle: answer, label, answer: art, cats, probes: [], seen: new Set(), dry: 0, over: false, words: new Set(), startedAt: Date.now(), mode, id: Math.random().toString(36).slice(2) + Date.now().toString(36) };
     for (const c of cats) if (c.revealed) learn(wordsOf(c.name));
     // People mode: the answer's profile and what has been found of it so far
     G.person = mode === "people" ? unpack(PEOPLE[answer]) : null;
@@ -450,7 +485,8 @@ function revealPicked(c) {
 }
 
 function finish(won) {
-  G.foundBeforeEnd = G.cats.filter((c) => c.revealed).length;   // for the game log, before everything is shown
+  G.foundNames = new Set(G.cats.filter((c) => c.revealed).map((c) => c.name));   // for the game log, before everything is shown
+  G.foundBeforeEnd = G.foundNames.size;
   G.over = true; setOver(true); $("q").disabled = true; $("drop").innerHTML = "";
   G.cats.forEach((c) => { c.fresh = false; c.revealed = true; });
   if (!won) G.probes.push({ title: "Gave up", kind: "quit", emoji: "🏳️", what: "" });
@@ -462,7 +498,11 @@ function finish(won) {
   const url = "https://en.wikipedia.org/wiki/" + encodeURIComponent(G.answer.title.replace(/ /g, "_"));
   $("winBox").innerHTML = `<div class="panel win"><div class="big">${won ? "Sunk in " + count + " probe" + (count === 1 ? "" : "s") + "!" : "The answer was"}</div>
     <div><a href="${url}" target="_blank" rel="noopener">${esc(G.answer.title)}</a></div>
-    <div class="grid">${grid}</div><button class="primary" id="shareBtn">Copy result</button></div>`;
+    <div class="grid">${grid}</div><button class="primary" id="shareBtn">Copy result</button> <button id="readBtn">Read the article</button></div>`;
+  $("readBtn").onclick = () => { showLog(true); showTab("wiki"); };
+  loadArticle(G.answer.title);
+  $("dtabs").hidden = false;
+  showTab(wide.matches ? "wiki" : "log");   // where the panel is docked, show the article straight away
   $("shareBtn").onclick = () => navigator.clipboard.writeText(share).then(() => ($("shareBtn").textContent = "Copied"), () => ($("shareBtn").textContent = "Copy failed"));
   setMsg(""); render();
 }
@@ -624,6 +664,28 @@ function renderProfile() {
   }).join("");
 }
 
+// ---------- the answer's Wikipedia article, shown beside the game when it ends ----------
+// The article's HTML comes from Wikipedia's API and is shown in a sandboxed frame (no scripts); links open in a new tab.
+function showTab(tab) {
+  $("wikiPane").hidden = tab !== "wiki"; $("logPane").hidden = tab !== "log";
+  $("tabWiki").setAttribute("aria-selected", tab === "wiki"); $("tabLog").setAttribute("aria-selected", tab === "log");
+}
+async function loadArticle(title) {
+  const slug = encodeURIComponent(title.replace(/ /g, "_"));
+  $("wikiTitle").textContent = title; $("wikiLink").href = "https://en.wikipedia.org/wiki/" + slug;
+  $("wikiMsg").textContent = "Loading the article…";
+  try {
+    const res = await fetch("https://en.wikipedia.org/api/rest_v1/page/html/" + slug);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    let html = await res.text();
+    if (!G || G.answer.title !== title) return;
+    const head = '<base href="https://en.wikipedia.org/wiki/" target="_blank"><style>body{margin:0 auto;padding:12px 16px;max-width:820px;font:15px/1.6 sans-serif;color:#202122;background:#fff}img{max-width:100%;height:auto}</style>';
+    html = html.replace(/<head[^>]*>/i, (m) => m + head);
+    $("wikiFrame").srcdoc = html; $("wikiMsg").textContent = "";
+  } catch (e) { $("wikiMsg").innerHTML = 'Could not load the article here. <a href="' + $("wikiLink").href + '" target="_blank" rel="noopener">Open it on Wikipedia</a>.'; }
+}
+$("tabWiki").onclick = () => showTab("wiki"); $("tabLog").onclick = () => showTab("log");
+
 // ---------- autocomplete ----------
 let opts = [], optsFor = "", sel = -1, sugSeq = 0, timer = null;   // optsFor: the typed text that opts belongs to
 function showOptions(list, head) {
@@ -678,10 +740,11 @@ function playerId() {   // anonymous id, so two players' games can be told apart
 function gameRecord(result) {
   const t0 = G.startedAt, names = (p, st) => (p.cats || []).filter((c) => c.st === st).map((c) => c.name);
   return {
-    v: 1, id: Math.random().toString(36).slice(2) + Date.now().toString(36), player: playerId(), started: new Date(t0).toISOString(), seconds: Math.round((Date.now() - t0) / 1000),
+    v: 2, id: G.id, player: playerId(), started: new Date(t0).toISOString(), seconds: Math.round((Date.now() - t0) / 1000),
     mode: G.mode, puzzle: G.label, answer: G.bankTitle, difficulty: LEVELS[BANK[G.n % BANK.length][0]], result,
     probes: G.probes.filter((p) => p.kind !== "quit" && p.kind !== "hint").length, hints: G.probes.filter((p) => p.kind === "hint").length,
     categories: { total: G.cats.length, found: G.foundBeforeEnd ?? G.cats.filter((c) => c.revealed).length },
+    answerCategories: G.cats.map((c) => ({ name: c.name, size: c.size, found: G.foundNames ? G.foundNames.has(c.name) : c.revealed })),
     entries: G.probes.filter((p) => p.kind !== "quit").map((p, i) => ({
       n: i + 1, guess: p.title, result: p.kind, at: p.at ? Math.round((p.at - t0) / 1000) : null,
       ...(p.revealed ? { revealed: p.revealed } : {}),
@@ -712,7 +775,44 @@ async function sendRecord(rec) {
   } catch (e) {}   // offline or blocked: retried on the next visit
 }
 // Records that never reached Supabase (offline, closed too fast) are retried once per visit.
-function resendUnsent() { readLog().filter((r) => r.sent === false && r.id).slice(-20).forEach(sendRecord); }
+function resendUnsent() { readLog().filter((r) => r.sent === false && r.id).slice(-20).forEach(sendRecord); readNotes().filter((n) => !n.sent).slice(-20).forEach(sendNote); }
+
+// ---------- notes: players' observations about inconsistencies, corrections and design, tagged with the game ----------
+const NOTES_KEY = "cattleship-notes";
+function readNotes() { try { return JSON.parse(localStorage.getItem(NOTES_KEY) || "[]"); } catch (e) { return []; } }
+function saveNotes(change) { try { localStorage.setItem(NOTES_KEY, JSON.stringify(change(readNotes()).slice(-200))); } catch (e) {} }
+async function sendNote(note) {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return false;
+  const { sent, ...body } = note;
+  const headers = { apikey: SUPABASE_KEY, "Content-Type": "application/json" };
+  if (SUPABASE_KEY.startsWith("eyJ")) headers.Authorization = "Bearer " + SUPABASE_KEY;
+  try {
+    const res = await fetch(SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/rpc/add_note", { method: "POST", keepalive: true, headers, body: JSON.stringify({ note: body }) });
+    if (res.ok) { saveNotes((all) => all.map((n) => (n.id === note.id ? { ...n, sent: true } : n))); return true; }
+  } catch (e) {}
+  return false;
+}
+function openNote() {
+  if (!G) return setMsg("Load a puzzle first.");
+  const about = $("noteAbout");
+  about.innerHTML = '<option value="">This whole game</option>' + G.probes.map((p, i) => `<option value="${i}">Guess ${i + 1}: ${esc(p.title)}</option>`).reverse().join("");
+  $("noteGame").textContent = (G.over ? "The answer: " + G.answer.title : "Puzzle " + G.label) + " · " + (G.mode === "people" ? "People" : "Everything") + " mode";
+  $("noteMsg").textContent = ""; $("noteBox").hidden = false; $("noteText").focus();
+}
+function closeNote() { $("noteBox").hidden = true; }
+async function saveNote() {
+  const body = $("noteText").value.trim();
+  if (!body) { $("noteMsg").textContent = "Write the note first."; $("noteText").focus(); return; }
+  const i = $("noteAbout").value, p = i === "" ? null : G.probes[+i];
+  const note = { id: Math.random().toString(36).slice(2) + Date.now().toString(36), player: playerId(), game: G.id, mode: G.mode, puzzle: G.label, answer: G.bankTitle,
+    guessN: p ? +i + 1 : null, guess: p ? p.title : null, kind: $("noteKind").value, body, written: new Date().toISOString(), sent: false };
+  saveNotes((all) => all.concat(note));
+  $("noteMsg").textContent = "Saving…";
+  const ok = await sendNote(note);
+  $("noteText").value = "";
+  $("noteMsg").textContent = ok ? "Saved. Thanks!" : "Saved in this browser; it will be sent on your next visit.";
+  setTimeout(() => { if (!$("noteText").value) closeNote(); }, 1200);
+}
 // leaving the page mid-game still records it
 addEventListener("pagehide", () => { if (G && !G.over && G.probes.length) logGame("left unfinished"); });
 function downloadLog() {
@@ -778,7 +878,9 @@ $("optStart").onchange = () => { if (G && !G.over) newGame(G.n, G.label); };   /
 const labelLog = () => { $("logLabel").textContent = $("logBox").hidden ? "Log" + (G && G.probes.length ? " (" + G.probes.length + ")" : "") : "Hide log"; };
 function showLog(open) { $("logBox").hidden = !open; document.body.classList.toggle("log-open", open); $("missBtn").setAttribute("aria-expanded", open); labelLog(); }
 $("missBtn").onclick = () => showLog($("logBox").hidden);
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && G && G.picking) return cancelPick(); if (e.key === "Escape" && !$("logBox").hidden && !$("drop").innerHTML) showLog(false); });
+$("noteBtn").onclick = () => ($("noteBox").hidden ? openNote() : closeNote());
+$("noteSave").onclick = saveNote; $("noteCancel").onclick = closeNote;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("noteBox").hidden) return closeNote(); if (e.key === "Escape" && G && G.picking) return cancelPick(); if (e.key === "Escape" && !$("logBox").hidden && !$("drop").innerHTML) showLog(false); });
 const wide = matchMedia("(min-width:1080px)"); showLog(wide.matches); wide.addEventListener("change", (e) => showLog(e.matches));   // open from the start where there is room beside the game
 function setOver(over) { document.body.classList.toggle("over", over);  $("q").parentElement.hidden = over; $("after").hidden = !over; $("hintBtn").hidden = $("giveBtn").hidden = over; if (!over) $("archBox").hidden = true; }
 $("missBox").addEventListener("toggle", (e) => { const t = e.target.dataset && e.target.dataset.theme; if (t) e.target.open ? openThemes.add(t) : openThemes.delete(t); }, true);

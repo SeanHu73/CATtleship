@@ -1,7 +1,8 @@
--- CATtleship game log: one row per game, one row per guess.
--- Run this once in the Supabase SQL editor (Project > SQL Editor > New query > paste > Run).
--- Players' browsers can only call log_game(); nobody can read the tables with the public key.
--- You read the data in the Supabase dashboard (Table Editor or SQL Editor), which uses your own login.
+-- CATtleship game log: one row per game, one row per guess, plus players' notes.
+-- Run this in the Supabase SQL editor (Project > SQL Editor > New query > paste > Run). It is safe to run again after
+-- changes: existing data is kept.
+-- Players' browsers can only call log_game() and add_note(); nobody can read anything with the public key alone.
+-- The admin page and feedback script read everything through admin_data(), which needs the private admin key.
 
 create table if not exists public.games (
   id               bigint generated always as identity primary key,
@@ -21,6 +22,8 @@ create table if not exists public.games (
   categories_found integer,                        -- found before the end of the game
   record_version   integer not null default 1
 );
+-- The answer's categories as the player saw them: [{name, size, found}] (found = revealed before the game ended)
+alter table public.games add column if not exists answer_categories jsonb;
 
 create table if not exists public.guesses (
   id                bigint generated always as identity primary key,
@@ -64,11 +67,12 @@ begin
   end if;
 
   insert into games (client_id, player, started_at, seconds, mode, puzzle, answer, difficulty, result,
-                     probes, hints, categories_total, categories_found, record_version)
+                     probes, hints, categories_total, categories_found, record_version, answer_categories)
   values (left(rec->>'id', 40), left(coalesce(rec->>'player', 'unknown'), 40), (rec->>'started')::timestamptz,
           (rec->>'seconds')::int, rec->>'mode', left(rec->>'puzzle', 20), left(rec->>'answer', 300),
           rec->>'difficulty', rec->>'result', (rec->>'probes')::int, (rec->>'hints')::int,
-          (rec#>>'{categories,total}')::int, (rec#>>'{categories,found}')::int, coalesce((rec->>'v')::int, 1))
+          (rec#>>'{categories,total}')::int, (rec#>>'{categories,found}')::int, coalesce((rec->>'v')::int, 1),
+          rec->'answerCategories')
   on conflict (client_id) do nothing
   returning id into gid;
 
@@ -126,4 +130,101 @@ select answer, mode, count(*) as games,
 from public.games
 group by answer, mode;
 
-revoke all on public.guess_categories, public.guess_profile, public.answer_stats from anon, authenticated;
+revoke all on public.guess_categories, public.guess_profile, public.answer_stats from anon;
+
+-- ---------- Players' notes: observations about inconsistencies, corrections and design ----------
+
+create table if not exists public.notes (
+  id             bigint generated always as identity primary key,
+  client_id      text not null unique,            -- random id made by the browser; stops a note being saved twice
+  created_at     timestamptz not null default now(),
+  player         text not null,
+  game_client_id text,                            -- the game it belongs to (games.client_id)
+  mode           text,
+  puzzle         text,
+  answer         text,
+  guess_n        integer,                         -- the guess it is about, if one was chosen
+  guess          text,
+  kind           text check (kind in ('inconsistency', 'correction', 'splash rule', 'design', 'other')),
+  body           text not null check (length(body) between 1 and 5000),
+  resolved       boolean not null default false
+);
+create index if not exists notes_game_idx on public.notes (game_client_id);
+alter table public.notes enable row level security;
+
+create or replace function public.add_note(note jsonb)
+returns bigint
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare nid bigint;
+begin
+  if note is null or length(note::text) > 20000 then
+    raise exception 'missing or oversized note';
+  end if;
+  insert into notes (client_id, player, game_client_id, mode, puzzle, answer, guess_n, guess, kind, body)
+  values (left(note->>'id', 40), left(coalesce(note->>'player', 'unknown'), 40), left(note->>'game', 40), note->>'mode',
+          left(note->>'puzzle', 20), left(note->>'answer', 300), (note->>'guessN')::int, left(note->>'guess', 300),
+          coalesce(note->>'kind', 'other'), left(note->>'body', 5000))
+  on conflict (client_id) do nothing
+  returning id into nid;
+  return nid;
+end;
+$$;
+revoke all on function public.add_note(jsonb) from public;
+grant execute on function public.add_note(jsonb) to anon, authenticated;
+
+-- ---------- Admin access: a private key instead of a login ----------
+-- The admin page (web/admin.html#key=...) and the feedback script send a secret key. Only its SHA-256 hash is stored here,
+-- so the key itself is never in the database or the repository. Add a key with:
+--   insert into public.admin_keys (key_hash) values ('<sha-256 hex of the key>');
+-- Remove access by deleting the row.
+create table if not exists public.admin_keys (key_hash text primary key, created_at timestamptz not null default now());
+alter table public.admin_keys enable row level security;
+
+create or replace function public.admin_ok(key text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$ select exists (select 1 from admin_keys where key_hash = encode(sha256(convert_to(coalesce(key, ''), 'UTF8')), 'hex')) $$;
+revoke all on function public.admin_ok(text) from public;
+
+-- Every game (newest 1000) with its guesses, and every note.
+create or replace function public.admin_data(key text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if not admin_ok(key) then raise exception 'not allowed'; end if;
+  return jsonb_build_object(
+    'games', coalesce((
+      select jsonb_agg(to_jsonb(g) || jsonb_build_object('guesses', coalesce((
+               select jsonb_agg(to_jsonb(q) order by q.n) from guesses q where q.game_id = g.id), '[]'::jsonb))
+             order by g.logged_at desc)
+      from (select * from games order by logged_at desc limit 1000) g), '[]'::jsonb),
+    'notes', coalesce((select jsonb_agg(to_jsonb(n) order by n.created_at desc) from notes n), '[]'::jsonb));
+end;
+$$;
+revoke all on function public.admin_data(text) from public;
+grant execute on function public.admin_data(text) to anon, authenticated;
+
+-- Mark a note resolved or open again.
+create or replace function public.admin_resolve(key text, note_id bigint, value boolean)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not admin_ok(key) then raise exception 'not allowed'; end if;
+  update notes set resolved = value where id = note_id;
+end;
+$$;
+revoke all on function public.admin_resolve(text, bigint, boolean) from public;
+grant execute on function public.admin_resolve(text, bigint, boolean) to anon, authenticated;

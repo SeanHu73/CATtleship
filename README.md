@@ -49,7 +49,15 @@ Every game played is recorded: the answer, each guess with the categories it hit
 2. In the project, open SQL Editor > New query, paste the whole of `supabase/schema.sql` and run it.
 3. In Project Settings > API, copy the project URL and the publishable (anon) key, and put them in `SUPABASE_URL` and `SUPABASE_KEY` near the top of the game log section of `web/index.html`. Never use the secret (service_role) key there.
 
-The publishable key can only call `log_game`; it cannot read anything. To look at the data, use the Supabase dashboard:
+The publishable key can only call `log_game` and `add_note`; it cannot read anything.
+
+**Admin page** (`web/admin.html`): every game with the answer's categories, each guess's hits, splashes and misses, and players' notes (from the Note button in the game), tagged with their game. There is no login: open it with the private admin link, `https://seanhu73.github.io/CATtleship/admin.html#key=...`. The key is kept on each device after the first visit. Only the key's SHA-256 hash is stored, in `public.admin_keys`; the key itself is in `.admin_key` on the machine that made it, never in this repository. Delete the row to cut off access.
+
+**Pulling notes**: `node pull_feedback.js` (or `--open` for unresolved notes only) writes `feedback/notes.md`, every note with its game, the guess it is about and that guess's categories, and `feedback/data.json`. Both are kept out of git.
+
+After changing `supabase/schema.sql`, run it again in the SQL Editor; it keeps existing data.
+
+You can also use the Supabase dashboard:
 
 - **Table Editor**: `games` (one row per game) and `guesses` (one row per guess).
 - **SQL Editor**: the views `guess_categories` (every category of every guess and how it scored), `guess_profile` (People-mode tiles) and `answer_stats` (games, wins and guesses to win per answer). For example: `select * from guess_categories where answer = 'Che Guevara' and status = 'miss';`
