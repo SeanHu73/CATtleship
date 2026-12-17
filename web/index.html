@@ -218,6 +218,7 @@
        (occupations, industries and birthplaces from <a href="https://pantheon.world" target="_blank" rel="noopener">MIT Pantheon</a>, CC BY-SA 4.0).</p>
     <label>Starting category:
       <select id="optStart"><option value="none" selected>none: start by guessing</option><option value="random">random</option><option value="mid">mid-sized (50–500 members)</option></select></label>
+    <p><button type="button" id="logDl">Download game log</button> <span id="logCount" style="color:var(--dim);font-size:14px"></span></p>
   </details>
   <div class="level" id="levelBox" hidden></div>
   </div>
@@ -307,6 +308,7 @@ function rng(seed) { return () => (seed = (seed * 1664525 + 1013904223) >>> 0) /
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 async function newGame(n, label) {
+  if (G && !G.over && G.probes.length) logGame("left unfinished");
   const seq = ++loadSeq;
   G = null; $("q").disabled = true; clearGuess(); $("q").placeholder = "Loading puzzle…";
   setOver(false); $("winBox").innerHTML = ""; $("board").innerHTML = ""; setMsg("");
@@ -326,7 +328,7 @@ async function newGame(n, label) {
     let pool = cats;
     if ($("optStart").value === "mid") { const mid = cats.filter((c) => c.size >= 50 && c.size <= 500); if (mid.length) pool = mid; }
     if ($("optStart").value !== "none") pool[Math.floor(rand() * pool.length)].revealed = true;
-    G = { n, bankTitle: answer, label, answer: art, cats, probes: [], seen: new Set(), dry: 0, over: false, words: new Set() };
+    G = { n, bankTitle: answer, label, answer: art, cats, probes: [], seen: new Set(), dry: 0, over: false, words: new Set(), startedAt: Date.now(), mode };
     for (const c of cats) if (c.revealed) learn(wordsOf(c.name));
     // People mode: the answer's profile and what has been found of it so far
     G.person = mode === "people" ? unpack(PEOPLE[answer]) : null;
@@ -384,7 +386,7 @@ async function probe(title) {
   if (G.seen.has(art.pageid)) return setMsg("You already probed <b>" + esc(art.title) + "</b>.");
   if (art.pageid === G.answer.pageid) {
     G.seen.add(art.pageid); G.cats.forEach((c) => (c.fresh = false));
-    G.probes.push({ title: art.title, kind: "sunk", emoji: "⚓", what: "Sunk!" });
+    G.probes.push({ title: art.title, kind: "sunk", emoji: "⚓", what: "Sunk!", at: Date.now() });
     return finish(true);
   }
   // People mode: only people count, and each one is compared on the profile tiles.
@@ -419,7 +421,7 @@ async function probe(title) {
   else if (r.overlap || (cmp && ["born", "died", "gender", "place", "job"].some((f) => cmp[f].st !== "miss"))) { kind = "charted"; emoji = "🧭"; what = "Already charted: nothing new"; }
   else { kind = "miss"; emoji = "🌊"; what = "Miss"; }
   G.dry = (kind === "hit" || kind === "splash") ? 0 : G.dry + 1;
-  G.probes.push({ title: art.title, kind, emoji, what, cats: classify(art.cats), chips: cmp ? profileChips(gp, cmp) : null });
+  G.probes.push({ title: art.title, kind, emoji, what, cats: classify(art.cats), chips: cmp ? profileChips(gp, cmp) : null, newHits: r.hits, newWords: r.added, at: Date.now() });
   showResult(kind, art.title, what);
   render();
 }
@@ -443,16 +445,18 @@ function revealPicked(c) {
   G.cats.forEach((x) => (x.fresh = false));
   c.revealed = true; c.fresh = true; G.dry = 0;
   learn(wordsOf(c.name));   // its words fill in elsewhere too
-  G.probes.push({ title: "Hint", kind: "hint", emoji: "💡", what: "Revealed “" + c.name + "”" });
+  G.probes.push({ title: "Hint", kind: "hint", emoji: "💡", what: "Revealed “" + c.name + "”", revealed: c.name, at: Date.now() });
   setMsg("Hint used: “" + esc(c.name) + "” revealed."); render();
 }
 
 function finish(won) {
+  G.foundBeforeEnd = G.cats.filter((c) => c.revealed).length;   // for the game log, before everything is shown
   G.over = true; setOver(true); $("q").disabled = true; $("drop").innerHTML = "";
   G.cats.forEach((c) => { c.fresh = false; c.revealed = true; });
   if (!won) G.probes.push({ title: "Gave up", kind: "quit", emoji: "🏳️", what: "" });
   const grid = G.probes.map((p) => p.emoji).join("");
   addToArchive(won);
+  logGame(won ? "won" : "gave up");
   const count = G.probes.length - (won ? 0 : 1);
   const share = "Cattleship " + G.label + "\n" + (won ? count + " probe" + (count === 1 ? "" : "s") : "Not sunk") + "\n" + grid;
   const url = "https://en.wikipedia.org/wiki/" + encodeURIComponent(G.answer.title.replace(/ /g, "_"));
@@ -660,6 +664,64 @@ $("q").addEventListener("keydown", (e) => {
 });
 $("drop").addEventListener("mousedown", (e) => { const el = e.target.closest(".opt"); if (el) { e.preventDefault(); const t = opts[+el.dataset.i].title; clearGuess(); probe(t); } });
 
+// ---------- game log: every game played, for correcting the data with real examples ----------
+// Each game becomes one record: the answer, every probe with the categories it hit, splashed and missed, the words it
+// filled in, the profile tiles, hints and the result. Records are kept in this browser (newest 300) and, once the
+// Supabase project below is filled in, saved there through log_game() (see supabase/schema.sql). A record that fails to
+// send is retried on the next visit.
+const SUPABASE_URL = "https://xsmkuerklnsanqzdciso.supabase.co";   // empty = keep records in this browser only
+const SUPABASE_KEY = "sb_publishable_K7_YSKhZFLUPhuxExh7HkQ_SspbiXOD";   // publishable key: it can only call log_game, never read anything
+const LOG_KEY = "cattleship-log", PLAYER_KEY = "cattleship-player";
+function playerId() {   // anonymous id, so two players' games can be told apart
+  try { let id = localStorage.getItem(PLAYER_KEY); if (!id) { id = Math.random().toString(36).slice(2, 10); localStorage.setItem(PLAYER_KEY, id); } return id; } catch (e) { return "unknown"; }
+}
+function gameRecord(result) {
+  const t0 = G.startedAt, names = (p, st) => (p.cats || []).filter((c) => c.st === st).map((c) => c.name);
+  return {
+    v: 1, id: Math.random().toString(36).slice(2) + Date.now().toString(36), player: playerId(), started: new Date(t0).toISOString(), seconds: Math.round((Date.now() - t0) / 1000),
+    mode: G.mode, puzzle: G.label, answer: G.bankTitle, difficulty: LEVELS[BANK[G.n % BANK.length][0]], result,
+    probes: G.probes.filter((p) => p.kind !== "quit" && p.kind !== "hint").length, hints: G.probes.filter((p) => p.kind === "hint").length,
+    categories: { total: G.cats.length, found: G.foundBeforeEnd ?? G.cats.filter((c) => c.revealed).length },
+    entries: G.probes.filter((p) => p.kind !== "quit").map((p, i) => ({
+      n: i + 1, guess: p.title, result: p.kind, at: p.at ? Math.round((p.at - t0) / 1000) : null,
+      ...(p.revealed ? { revealed: p.revealed } : {}),
+      ...(p.cats ? { newHits: p.newHits, newWords: p.newWords, hit: names(p, "hit"), splash: names(p, "splash"), miss: names(p, "miss") } : {}),
+      ...(p.chips ? { profile: p.chips.map((c) => ({ tile: c.t, result: c.st, ...(c.note ? { note: c.note } : {}) })) } : {}),
+    })),
+  };
+}
+function logGame(result) {
+  if (!G || G.logged) return;
+  G.logged = true;
+  const rec = gameRecord(result);
+  rec.sent = false;
+  saveLog((all) => all.concat(rec));
+  sendRecord(rec);
+}
+function readLog() { try { return JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); } catch (e) { return []; } }
+function saveLog(change) { try { localStorage.setItem(LOG_KEY, JSON.stringify(change(readLog()).slice(-300))); } catch (e) {} }
+// Save one record in Supabase. keepalive lets it finish when the page is closing.
+async function sendRecord(rec) {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return;
+  const { sent, ...body } = rec;
+  const headers = { apikey: SUPABASE_KEY, "Content-Type": "application/json" };
+  if (SUPABASE_KEY.startsWith("eyJ")) headers.Authorization = "Bearer " + SUPABASE_KEY;   // legacy anon keys are JWTs
+  try {
+    const res = await fetch(SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/rpc/log_game", { method: "POST", keepalive: true, headers, body: JSON.stringify({ rec: body }) });
+    if (res.ok) saveLog((all) => all.map((r) => (r.id === rec.id ? { ...r, sent: true } : r)));
+  } catch (e) {}   // offline or blocked: retried on the next visit
+}
+// Records that never reached Supabase (offline, closed too fast) are retried once per visit.
+function resendUnsent() { readLog().filter((r) => r.sent === false && r.id).slice(-20).forEach(sendRecord); }
+// leaving the page mid-game still records it
+addEventListener("pagehide", () => { if (G && !G.over && G.probes.length) logGame("left unfinished"); });
+function downloadLog() {
+  const all = readLog();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(all, null, 1)], { type: "application/json" }));
+  a.download = "cattleship-games-" + new Date().toISOString().slice(0, 10) + ".json"; a.click();
+}
+
 // ---------- archive of finished puzzles (kept in this browser) ----------
 const ARCH_KEY = "cattleship-archive";
 let archive = [];
@@ -707,6 +769,9 @@ function newRandom() {
 $("randBtn").onclick = newRandom;
 $("archBtn").onclick = () => { $("archBox").hidden = !$("archBox").hidden; };
 $("hintBtn").onclick = hint;
+$("logDl").onclick = downloadLog;
+resendUnsent();
+$("logDl").closest("details").addEventListener("toggle", () => { let n = 0; try { n = JSON.parse(localStorage.getItem(LOG_KEY) || "[]").length; } catch (e) {} $("logCount").textContent = n + " game" + (n === 1 ? "" : "s") + " recorded in this browser"; });
 $("board").addEventListener("click", (e) => { const b = e.target.closest(".pick"); if (b && G) revealPicked(G.cats[+b.dataset.i]); });
 $("giveBtn").onclick = () => { if (G && !G.over && confirm("Give up and see the answer?")) finish(false); };
 $("optStart").onchange = () => { if (G && !G.over) newGame(G.n, G.label); };   // once a puzzle is over, applies from the next one

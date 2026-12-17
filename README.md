@@ -41,4 +41,17 @@ Guesses that are not in the answer bank are looked up on Wikidata and Pantheon l
 
 Pantheon data (https://pantheon.world) by Datawheel is licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). `web/people_bank.js` contains occupations and birthplaces derived from it and is shared under the same license.
 
+## Game log (Supabase)
+
+Every game played is recorded: the answer, each guess with the categories it hit, splashed and missed, the words it filled in, People-mode profile tiles, hints and the result. Records are kept in the player's browser (How to play > Download game log) and saved to a Supabase database once it is set up:
+
+1. Create a free Supabase account and a new project at https://supabase.com.
+2. In the project, open SQL Editor > New query, paste the whole of `supabase/schema.sql` and run it.
+3. In Project Settings > API, copy the project URL and the publishable (anon) key, and put them in `SUPABASE_URL` and `SUPABASE_KEY` near the top of the game log section of `web/index.html`. Never use the secret (service_role) key there.
+
+The publishable key can only call `log_game`; it cannot read anything. To look at the data, use the Supabase dashboard:
+
+- **Table Editor**: `games` (one row per game) and `guesses` (one row per guess).
+- **SQL Editor**: the views `guess_categories` (every category of every guess and how it scored), `guess_profile` (People-mode tiles) and `answer_stats` (games, wins and guesses to win per answer). For example: `select * from guess_categories where answer = 'Che Guevara' and status = 'miss';`
+
 New answers reach players only after a push to `main`. Each visit starts a random puzzle the player has not finished. Finished puzzles are archived in each player's own browser and stay out of play until the archive is reset.
